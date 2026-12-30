@@ -115,11 +115,13 @@ export function rig(model) {
         sign *
           (effort
             ? 0.33
-            : shock || sad
-              ? -0.38
-              : crowned
-                ? -0.14
-                : 0.05 * breath),
+            : sad
+              ? -0.62
+              : shock
+                ? -0.38
+                : crowned
+                  ? -0.14
+                  : 0.05 * breath),
       );
     }
     const mouth = bones.Mouth;
