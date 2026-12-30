@@ -8,7 +8,7 @@ Game rebutan mahkota 3D di browser. Empat karakter saling tampar, angkat, dan le
 
 ## Isi permainan
 
-- Solo melawan satu sampai tiga bot dengan gaya main yang berbeda, atau online 2 sampai 4 orang lewat kode room. Situs publiknya baru membuka mode solo.
+- Solo melawan satu sampai tiga bot dengan gaya main yang berbeda, atau online 2 sampai 4 orang lewat kode room.
 - Letak jebakan, bukit, dan benda diacak setiap pertandingan: lantai jeblos, bola gelinding, tinju raksasa, palu, kipas, dan trampolin.
 - Tiga kamera: third person, first person, dan arena dari atas.
 - Musik dan semua efek suara dibuat lewat kode, tanpa berkas rekaman.

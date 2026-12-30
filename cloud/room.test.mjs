@@ -1,9 +1,13 @@
 // Run with: MATCH_URL=ws://127.0.0.1:8157/ws node cloud/room.test.mjs
 import assert from "node:assert/strict";
 const url = process.env.MATCH_URL ?? "ws://127.0.0.1:8157/ws";
+// The public server only answers its own page. Name it to test that one.
+const headers = process.env.MATCH_ORIGIN
+  ? { Origin: process.env.MATCH_ORIGIN }
+  : {};
 const open = (room, first = room + ":0") =>
   new Promise((done) => {
-    const ws = new WebSocket(url + "?room=" + room);
+    const ws = new WebSocket(url + "?room=" + room, { headers });
     const log = [];
     const seat = { ws, log, closed: false };
     seat.wait = async (test, ms = 3000) => {
