@@ -107,7 +107,7 @@ async function boot() {
   const controls = [
     ["W A S D", "gerak"],
     ["Shift", "lari"],
-    ["Spasi", "lompat"],
+    ["Spasi", "lompat, atau lepas saat diangkat"],
     ["Ctrl / F", "seruduk"],
     ["Klik kiri / J", "tampar"],
     ["Tahan E / K", "angkat, lepas untuk lempar"],
@@ -556,7 +556,7 @@ async function boot() {
       `<ol class="steps">
         <li><b>Rebut mahkotanya</b>Sentuh mahkota di tengah arena.<span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> gerak</span></li>
         <li><b>Jangan sampai lepas</b>Yang memegang paling lama dalam 60 detik menang.<span><kbd>Shift</kbd> lari <kbd>Spasi</kbd> lompat</span></li>
-        <li><b>Jahili yang pegang</b>Tampar, atau angkat lalu lempar keluar arena.<span><kbd>Klik kiri</kbd> tampar <kbd>Tahan E</kbd> angkat, lepas untuk lempar</span></li>
+        <li><b>Jahili yang pegang</b>Tampar, atau angkat lalu lempar keluar arena. Kalau kamu yang diangkat, tekan Spasi terus.<span><kbd>Klik kiri</kbd> tampar <kbd>Tahan E</kbd> angkat, lepas untuk lempar</span></li>
       </ol>
       <p>Tahan klik kanan lalu geser untuk memutar kamera. Lupa tombolnya? Tekan <kbd>H</kbd> saat main.</p>`,
       [["Ke menu ↵", menu]],
@@ -961,7 +961,8 @@ async function boot() {
       root.rotation.set(
         stun && !data[13] ? -0.8 : 0,
         posing && !stage ? -0.38 : Math.atan2(dx, dz),
-        0,
+        // The victim shakes harder with every kick.
+        data[10] >= 0 ? 0.07 * (data[23] ?? 0) * Math.sin(time * 1.7) : 0,
         "YXZ",
       );
       const clock = posing ? menuTime : time;
@@ -1048,7 +1049,13 @@ async function boot() {
     let news = "";
     if (frame) news = "Esc · Kembali";
     else if (self.out) news = "Kembali dalam " + Math.ceil(self.out / 60) + "…";
-    else if (game.roller?.warning) news = "BOLA! Keluar dari jalur oranye";
+    else if (game.history.at(-1)?.[me]?.[10] >= 0) {
+      const done = game.history.at(-1)[me][23];
+      news =
+        "Tekan Spasi terus! " +
+        "●".repeat(done) +
+        "○".repeat(Math.max(0, game.kicks - done));
+    } else if (game.roller?.warning) news = "BOLA! Keluar dari jalur oranye";
     else if (game.punch > 255)
       news = "TINJU! Lompat atau keluar dari jalur merah";
     else if (event && time - event[0] < 90) news = event[1];

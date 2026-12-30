@@ -9,6 +9,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 // One player per character. Same order as web/cast.mjs.
 pub const CAST: [&str; 4] = ["Bumpo", "Mimi", "Boba", "Piko"];
+// Presses needed to break free, and the ticks a carrier needs before throwing.
+pub const KICKS: u32 = 4;
+const SWING: u32 = 24;
 #[derive(Clone, Copy, Serialize, Deserialize, Default)]
 pub struct Profile {
     kind: usize,
@@ -70,6 +73,10 @@ struct Body {
     cd: u32,
     stun: u32,
     immune: u32,
+    // Cannot be picked up again for a moment after a throw or an escape.
+    grace: u32,
+    struggle: u32,
+    letting_go: bool,
     pose: u32,
     action: &'static str,
     hold: u32,
@@ -261,6 +268,7 @@ impl Game {
             q.flight = 40;
             if j < self.n {
                 q.stun = 26;
+                q.grace = 90;
                 self.dolls[j] = Some(Doll::new(q, self.dolls[j].as_ref()))
             }
             let p = &mut self.b[i];
@@ -268,6 +276,28 @@ impl Game {
             p.pose = 18;
             p.action = "throw";
         }
+    }
+    // Enough kicks and the victim pops free while the carrier topples over.
+    fn wriggle(&mut self, j: usize) {
+        self.b[j].struggle += 1;
+        if self.b[j].struggle < KICKS {
+            return;
+        }
+        let Some(i) = self.b[j].owner else { return };
+        self.release(i, false);
+        let dir = self.b[i].dir;
+        let q = &mut self.b[j];
+        q.v = dir * 4.;
+        q.vy = 4.5;
+        q.grace = 90;
+        q.immune = 30;
+        let p = &mut self.b[i];
+        p.stun = 20;
+        p.cd = 40;
+        p.pose = 0;
+        p.v = dir * -3.;
+        self.dolls[i] = Some(Doll::new(p, self.dolls[i].as_ref()));
+        self.log(format!("{} lepas dari {}!", self.name(j), self.name(i)), 3)
     }
     fn hit(&mut self, j: usize, source: Option<usize>, direction: Vec2, power: f32) {
         if !self.b[j].free() || self.b[j].immune > 0 {
@@ -393,7 +423,9 @@ impl Game {
         };
         offer(0, carrier.unwrap_or(c));
         for j in others() {
-            offer(2, j);
+            if self.b[j].grace == 0 {
+                offer(2, j)
+            }
             offer(4, j);
             if carrier == Some(j) {
                 offer(3, j)
@@ -454,7 +486,7 @@ impl Game {
                 z: (dir.y * 100.) as i8,
                 run: true,
                 grab: matches!(mode, 1 | 2),
-                release: mode == 5 && p.hold >= 16,
+                release: mode == 5 && p.hold >= if p.lifting_prop { 16 } else { 48 },
                 slap: target < self.n && d < 1.48 && !matches!(mode, 2 | 5 | 6),
                 dive: mode == 3 && d > 1.6 && d < 2.8,
                 jump: p.pos.distance(self.hammer()) < 1.2 && profile.weights[4] > 0.25,
@@ -464,6 +496,10 @@ impl Game {
         )
     }
     fn act(&mut self, i: usize, k: Input, target: Option<usize>) {
+        if k.jump && self.b[i].owner.is_some() {
+            self.wriggle(i);
+            return;
+        }
         let (map, lids) = (self.map, self.lids);
         let p = &mut self.b[i];
         if !p.free() || p.stun + p.flight > 0 {
@@ -491,7 +527,9 @@ impl Game {
         }
         if p.held.is_some() {
             p.hold += 1;
-            if k.release || p.hold > 65 {
+            p.letting_go |= k.release;
+            // A person takes a moment to swing, which is the time to kick.
+            if (p.letting_go && (p.lifting_prop || p.hold >= SWING)) || p.hold > 75 {
                 self.release(i, true)
             }
             return;
@@ -527,7 +565,7 @@ impl Game {
             let Some(j) = (if k.use_item { item } else { enemy.or(item) }) else {
                 return;
             };
-            if self.b[j].immune > 0 || self.b[j].held.is_some() {
+            if self.b[j].immune + self.b[j].grace > 0 || self.b[j].held.is_some() {
                 return;
             }
             let c = self.n + 3;
@@ -543,6 +581,8 @@ impl Game {
             self.b[i].lifting_prop = j >= self.n;
             self.b[j].owner = Some(i);
             self.b[i].hold = 0;
+            self.b[i].letting_go = false;
+            self.b[j].struggle = 0;
             self.b[i].cd = 15;
             if k.release {
                 self.release(i, true)
@@ -566,6 +606,7 @@ impl Game {
             for v in [
                 &mut p.stun,
                 &mut p.immune,
+                &mut p.grace,
                 &mut p.pose,
                 &mut p.cd,
                 &mut p.dive,
@@ -585,7 +626,10 @@ impl Game {
                 } else {
                     self.b[i].rethink = 0;
                 }
-                let (k, target) = self.think(i, profile);
+                let (mut k, target) = self.think(i, profile);
+                if self.b[i].owner.is_some() {
+                    k.jump = (self.time + i as u32 * 5).is_multiple_of(14)
+                }
                 (self.sidestep(i, k), target)
             } else {
                 (inputs.get(i).copied().unwrap_or_default(), None)
@@ -832,7 +876,8 @@ impl Game {
                     p.revenge,
                     p.anger.iter().copied().fold(0f32, f32::max),
                     self.name(i),
-                    p.lifting_prop
+                    p.lifting_prop,
+                    p.struggle
                 ])
             })
             .collect();
@@ -846,7 +891,7 @@ impl Game {
             .zip(self.lids)
             .map(|(&lid, t)| json!({"x":lid.x,"z":lid.y,"t":t}))
             .collect();
-        json!({"lids":lids,"roller":roller,"hill":self.map.hills(),"punch":self.punch,"glove":self.glove(),"button":xy(self.map.button),"rows":rows,"time":self.time,"end":self.end,"event":self.event,"highlight":self.highlight,"impact":self.impact,"angle":self.angle(),"wind":self.wind(),"radius":self.radius(),"pad":xy(self.map.pad),"pivot":xy(self.map.pivot),"fan":xy(self.map.fan)})
+        json!({"kicks":KICKS,"lids":lids,"roller":roller,"hill":self.map.hills(),"punch":self.punch,"glove":self.glove(),"button":xy(self.map.button),"rows":rows,"time":self.time,"end":self.end,"event":self.event,"highlight":self.highlight,"impact":self.impact,"angle":self.angle(),"wind":self.wind(),"radius":self.radius(),"pad":xy(self.map.pad),"pivot":xy(self.map.pivot),"fan":xy(self.map.fan)})
     }
 }
 impl Body {
@@ -1079,6 +1124,41 @@ mod tests {
         assert!(g.dolls[1].is_none())
     }
     #[test]
+    fn kicking_breaks_free_and_buys_time() {
+        let kick = Input {
+            jump: true,
+            ..Default::default()
+        };
+        let grab = Input {
+            grab: true,
+            ..Default::default()
+        };
+        let mut g = duel();
+        g.tick(&[grab]);
+        for n in 1..=KICKS {
+            assert_eq!(g.b[1].owner, Some(0));
+            g.tick(&[Input::default(), kick]);
+            assert_eq!(g.b[1].struggle, n);
+        }
+        assert!(g.b[1].owner.is_none() && g.b[0].held.is_none());
+        assert!(g.b[0].stun > 0 && g.b[0].throws == 0);
+        assert!(g.event.1.contains("lepas dari"));
+        // Both a throw and an escape leave a window without another lift.
+        while g.b[0].stun + g.b[0].cd > 0 {
+            g.tick(&[])
+        }
+        g.b[1].pos = g.b[0].pos + Vec2::X;
+        g.tick(&[grab]);
+        assert!(g.b[0].held.is_none());
+        while g.b[1].grace > 0 {
+            g.tick(&[])
+        }
+        g.b[1].pos = g.b[0].pos + Vec2::X;
+        g.tick(&[grab]);
+        assert_eq!(g.b[0].held, Some(1));
+        assert_eq!(g.b[1].struggle, 0);
+    }
+    #[test]
     fn lift_throw_and_floor() {
         let mut g = duel();
         g.tick(&[Input {
@@ -1095,6 +1175,10 @@ mod tests {
             release: true,
             ..Default::default()
         }]);
+        assert_eq!(g.b[1].owner, Some(0), "the swing takes a moment");
+        while g.b[0].hold < SWING {
+            g.tick(&[])
+        }
         assert!(g.b[1].owner.is_none() && g.b[1].flight > 0);
         assert_eq!(g.b[0].action, "throw");
         for _ in 0..55 {
@@ -1177,6 +1261,7 @@ mod tests {
         assert_eq!(g.b[1].stun, 0);
         assert!(g.b[2].v.y < -5.);
         g.b[0].held = Some(3);
+        g.b[0].lifting_prop = true;
         g.b[3].owner = Some(0);
         g.act(
             0,

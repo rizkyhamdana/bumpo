@@ -22,23 +22,26 @@ function match() {
     history: [],
   };
   const moves = ["", ""],
-    owners = [-1, -1];
+    owners = [-1, -1],
+    kicks = [0, 0];
   const read = cueReader();
   const step = (change = () => {}, ticks = 1) => {
     game.time += ticks;
     change();
     game.history = [
-      moves.map((m, i) => Object.assign([], { 10: owners[i], 11: m })),
+      moves.map((m, i) =>
+        Object.assign([], { 10: owners[i], 11: m, 23: kicks[i] }),
+      ),
     ];
     const cues = read(game);
     for (const { name } of cues) assert(recipes[name], "no recipe for " + name);
     return cues.map((c) => c.name);
   };
   step();
-  return { game, players, moves, owners, step };
+  return { game, players, moves, owners, kicks, step };
 }
 for (const ticks of [1, 2]) {
-  const { game, players, moves, owners, step } = match();
+  const { game, players, moves, owners, kicks, step } = match();
   const [a, b] = players;
   assert.deepEqual(step(undefined, ticks), []);
   assert.deepEqual(
@@ -98,7 +101,18 @@ for (const ticks of [1, 2]) {
     step(() => (b.y += (10 / 60) * ticks), ticks),
     [],
   );
+  // Each kick is heard, and the last one sounds like freedom.
+  game.kicks = 2;
+  assert.deepEqual(
+    step(() => (kicks[1] = 1), ticks),
+    ["kick"],
+  );
+  assert.deepEqual(
+    step(() => (kicks[1] = 2), ticks),
+    ["escape"],
+  );
   owners[1] = -1;
+  kicks[1] = 0;
   step(undefined, ticks);
   assert.deepEqual(
     step(() => (game.punch = 300), ticks),

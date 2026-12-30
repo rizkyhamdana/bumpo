@@ -13,6 +13,7 @@ export function cueReader() {
       owner: game.crown.owner?.id ?? -1,
       impact: game.impact?.time ?? -1,
       moves: game.history.at(-1)?.map((r) => r[11]) ?? [],
+      kicks: game.history.at(-1)?.map((r) => r[23] ?? 0) ?? [],
       carried: game.history.at(-1)?.map((r) => r[10] >= 0) ?? [],
       rise: rows.map(() => 0),
     };
@@ -37,6 +38,8 @@ export function cueReader() {
         add("swing", p, own);
       if (move === "lift" && old.moves[i] !== "lift") add("lift", p, own);
       if (p.throws > q.throws) add("toss", p, own);
+      if (now.kicks[i] > old.kicks[i])
+        add(now.kicks[i] < game.kicks ? "kick" : "escape", p, own);
       if (p.stun > q.stun && p.stun <= 14) add("dive", p, own);
       // A jump leaves at 7 units per second and the trampoline at 10.
       now.rise[i] = p.stun || now.carried[i] ? 0 : ((p.y - q.y) * 60) / ticks;
@@ -144,6 +147,11 @@ export const recipes = {
   toss: [
     noise(700, 2600, 1.2, 0.24, 0.5, 0, 0.07),
     tone("triangle", 480, 1150, 0.24, 0.24),
+  ],
+  kick: [tone("square", 300, 520, 0.07, 0.22), noise(1300, 900, 1, 0.05, 0.5)],
+  escape: [
+    tone("triangle", 380, 1400, 0.22, 0.5),
+    noise(900, 2400, 0.9, 0.2, 0.7, 0.04),
   ],
   dive: [noise(1700, 380, 1, 0.24, 0.6, 0, 0.03)],
   hop: [tone("sine", 260, 560, 0.12, 0.5)],

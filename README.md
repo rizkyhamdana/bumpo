@@ -16,6 +16,7 @@ Game rebutan mahkota 3D di browser. Empat karakter saling tampar, angkat, dan le
 | Tombol | Fungsi |
 |---|---|
 | W A S D, Shift, Spasi | Gerak, lari, lompat |
+| Spasi berkali-kali | Lepas saat diangkat |
 | Klik kiri | Tampar |
 | Tahan E, lalu lepas | Angkat, lempar |
 | Klik kanan + geser | Putar kamera |
