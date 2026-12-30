@@ -4,6 +4,7 @@ import {
   cpSync,
   existsSync,
   readFileSync as read,
+  rmSync,
   writeFileSync,
 } from "node:fs";
 const { outputFiles } = await build({
@@ -41,6 +42,7 @@ if (server && !/^wss?:\/\/[\w.:-]+\/ws$/.test(server))
 const setup = server
   ? `window.matchServer = ${JSON.stringify(server)};`
   : "window.soloOnly = true;";
+rmSync("site/media", { recursive: true, force: true });
 cpSync("web/landing", "site", { recursive: true });
 writeFileSync(
   "site/game.html",

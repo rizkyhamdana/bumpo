@@ -18,3 +18,12 @@ new IntersectionObserver(
   },
   { threshold: 0.35 },
 ).observe(video);
+
+// Real layouts from the game, one after another in a random order.
+const maps = [...document.querySelectorAll(".map img")];
+let shown = 0;
+document.querySelector(".shuffle button").onclick = () => {
+  const step = 1 + Math.floor(Math.random() * (maps.length - 1));
+  shown = (shown + step) % maps.length;
+  maps.forEach((map, i) => map.classList.toggle("on", i === shown));
+};

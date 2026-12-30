@@ -1,45 +1,61 @@
-/* Palette and lettering come from the game: sky, midnight panel, crown gold. */
+/* The page borrows its colours from the arena: sky, floor, midnight, crown. */
+@font-face {
+  font-family: "Lilita One";
+  src: url("fonts/lilita-one.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: Nunito;
+  src: url("fonts/nunito.woff2") format("woff2");
+  font-weight: 200 1000;
+  font-display: swap;
+}
 :root {
   --sky: #589ae9;
   --haze: #8cdfef;
-  --night: #201c49;
+  --night: #221a52;
   --cream: #fff6e0;
   --gold: #ffda49;
-  --ink: #26214f;
-  --side: clamp(20px, 6vw, 96px);
+  --coral: #ff9660;
+  --side: clamp(20px, 5vw, 80px);
+  --wide: 1240px;
 }
 * {
   box-sizing: border-box;
 }
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: 76px;
 }
 body {
   margin: 0;
-  color: var(--ink);
-  background: var(--cream);
+  color: var(--night);
+  background: var(--night);
   font:
-    500 clamp(17px, 1.15vw, 20px) / 1.6 system-ui,
+    600 clamp(17px, 1.25vw, 20px) / 1.55 Nunito,
+    system-ui,
     sans-serif;
 }
 h1,
 h2,
 h3,
-.logo {
-  font-style: italic;
-  font-weight: 900;
-  letter-spacing: -0.035em;
+.logo,
+.play {
+  font-family: "Lilita One", Nunito, sans-serif;
+  font-weight: 400;
+}
+h1,
+h2,
+h3 {
+  margin: 0;
   line-height: 1.04;
   text-wrap: balance;
 }
 h2 {
-  margin: 0 0 0.55em;
-  font-size: clamp(30px, 4.2vw, 58px);
+  font-size: clamp(34px, 4.6vw, 66px);
 }
 p {
-  margin: 0 0 1em;
-  max-width: 60ch;
+  margin: 0;
+  max-width: 58ch;
   text-wrap: pretty;
 }
 img,
@@ -52,8 +68,11 @@ a {
   color: inherit;
 }
 :focus-visible {
-  outline: 3px solid var(--ink);
+  outline: 4px solid var(--night);
   outline-offset: 3px;
+}
+:is(.show, footer) :focus-visible {
+  outline-color: #fff;
 }
 .skip {
   position: absolute;
@@ -66,119 +85,110 @@ a {
   padding: 10px 14px;
   background: #fff;
 }
-
-.bar {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  gap: 28px;
-  padding: 12px var(--side);
-  color: #fff;
-  background: var(--night);
-}
-.bar :focus-visible,
-.arena :focus-visible {
-  outline-color: #fff;
-}
-.logo {
-  color: var(--gold);
-  font-size: 28px;
-  text-decoration: none;
-}
-.bar nav {
-  display: flex;
-  gap: 24px;
-  margin-left: auto;
-}
-.bar nav a {
-  padding: 8px 0;
-  text-decoration: none;
-}
-.bar nav a:hover {
-  text-decoration: underline;
-  text-underline-offset: 6px;
+.inner {
+  max-width: var(--wide);
+  margin: 0 auto;
 }
 
 .play {
   display: inline-block;
-  padding: 0.72em 1.35em;
+  padding: 0.5em 1.15em 0.56em;
   color: var(--night);
   background: var(--gold);
-  border-radius: 14px;
-  box-shadow: 0 6px 0 var(--night);
-  font-size: 1.25em;
-  font-weight: 800;
-  line-height: 1.2;
+  border: 4px solid var(--night);
+  border-radius: 18px;
+  box-shadow: 0 7px 0 var(--night);
+  font-size: clamp(24px, 2.2vw, 32px);
+  line-height: 1.1;
   text-decoration: none;
   transition:
     transform 0.12s,
     box-shadow 0.12s;
 }
 .play:hover {
-  transform: translateY(2px);
+  transform: translateY(3px);
   box-shadow: 0 4px 0 var(--night);
 }
 .play:active {
-  transform: translateY(6px);
+  transform: translateY(7px);
   box-shadow: 0 0 0 var(--night);
-}
-.play.small {
-  padding: 0.55em 1em;
-  font-size: 1em;
-  box-shadow: none;
 }
 
 .hero {
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
-  gap: 0 clamp(16px, 3vw, 56px);
-  min-height: min(calc(100svh - 68px), 860px);
-  padding: clamp(28px, 5vh, 64px) var(--side) 0;
-  background: linear-gradient(var(--sky), var(--haze) 84%, #5cc5cf 84%);
+  grid-template-rows: auto auto minmax(0, 1fr);
+  height: 100svh;
+  /* Short laptops scroll a little instead of covering the players. */
+  min-height: min(58vw, 1080px);
+  max-height: max(58vw, 1100px);
+  background: linear-gradient(var(--sky), var(--haze) 62%);
   overflow: hidden;
 }
+.bar {
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  padding: 16px var(--side);
+}
+.logo {
+  color: #fff;
+  font-size: 32px;
+  line-height: 1;
+  text-decoration: none;
+  text-shadow: 0 3px 0 var(--night);
+}
+.bar nav {
+  display: flex;
+  gap: 26px;
+  margin-left: auto;
+}
+.bar nav a {
+  padding: 8px 0;
+  font-weight: 800;
+  text-decoration: none;
+}
+.bar nav a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 6px;
+}
 .pitch {
-  align-self: center;
-  padding-bottom: clamp(40px, 12vh, 130px);
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: clamp(10px, 1.9svh, 20px);
+  padding: clamp(4px, 1.5svh, 22px) var(--side) 0;
+  text-align: center;
 }
 .hero h1 {
-  margin: 0 0 0.4em;
   color: #fff;
-  font-size: clamp(42px, 5.7vw, 92px);
-  text-shadow: 0 0.05em 0 var(--night);
+  font-size: min(6.5vw, 9.6svh, 100px);
+  line-height: 0.98;
+  -webkit-text-stroke: 0.13em var(--night);
+  paint-order: stroke fill;
 }
-.hero p {
-  max-width: 44ch;
-  color: var(--night);
-  font-size: 1.12em;
-}
-.hero .need {
+.pitch p {
   max-width: none;
-  margin: 1.4em 0 0;
-  font-size: 0.95em;
+  font-weight: 800;
 }
-.fight {
-  align-self: end;
-  justify-self: end;
-  width: 116%;
+.scene {
+  position: relative;
+}
+.scene img {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: max(100%, 1180px);
   max-width: none;
-  max-height: calc(100svh - 110px);
-  object-fit: contain;
-  object-position: bottom;
-  padding-bottom: clamp(12px, 3vh, 34px);
+  transform: translateX(-50%);
 }
 
 .show {
-  display: grid;
-  grid-template-columns: minmax(0, 1.65fr) minmax(280px, 1fr);
-  align-items: center;
-  gap: clamp(28px, 4vw, 72px);
-  padding: clamp(56px, 9vw, 130px) var(--side);
-}
-.show h2 {
-  font-size: clamp(28px, 3vw, 44px);
+  padding: clamp(40px, 6vw, 90px) var(--side) clamp(64px, 9vw, 130px);
+  color: #fff;
+  background: linear-gradient(#180f44, var(--night) 160px);
 }
 .clip {
   position: relative;
@@ -186,187 +196,287 @@ a {
 .clip video {
   width: 100%;
   background: var(--sky);
-  border-radius: 14px;
+  border-radius: 22px;
 }
 .toggle {
   position: absolute;
-  left: 14px;
-  bottom: 14px;
-  padding: 10px 14px;
-  color: #fff;
-  background: var(--night);
+  right: 18px;
+  bottom: 18px;
+  padding: 10px 16px;
+  color: var(--night);
+  background: #fff;
   border: 0;
-  border-radius: 8px;
+  border-radius: 12px;
   font:
-    700 15px system-ui,
+    800 16px Nunito,
+    system-ui,
     sans-serif;
   cursor: pointer;
 }
+.rules {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 24px clamp(32px, 6vw, 100px);
+  margin-top: clamp(30px, 4vw, 60px);
+}
+.rules p + p {
+  margin-top: 0.9em;
+}
 
 .cast {
-  padding: 0 var(--side) clamp(56px, 8vw, 120px);
+  background: var(--cream);
+}
+.cast h2 {
+  padding: clamp(56px, 7vw, 104px) var(--side) clamp(36px, 4vw, 60px);
+  text-align: center;
 }
 .cast ul {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: clamp(16px, 2.5vw, 44px);
-  margin: clamp(24px, 4vw, 56px) 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
-.cast img {
-  width: 100%;
-  height: clamp(190px, 21vw, 330px);
-  object-fit: contain;
-  object-position: bottom;
+.cast li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: clamp(28px, 3vw, 48px) clamp(14px, 1.8vw, 32px) 0;
+  text-align: center;
+  background: var(--c);
+  overflow: hidden;
 }
 .cast h3 {
-  margin: 0.6em 0 0.2em;
-  color: var(--c);
-  font-size: clamp(24px, 2.3vw, 36px);
+  margin-bottom: 0.2em;
+  font-size: clamp(34px, 4vw, 62px);
 }
 .cast li p {
-  margin: 0;
+  min-height: 3.2em;
+  max-width: 21ch;
+  font-weight: 700;
+}
+.cast li img {
+  width: auto;
+  height: clamp(230px, 27vw, 430px);
+  max-width: 118%;
+  margin-top: auto;
+  padding-top: 18px;
+  object-fit: contain;
+  object-position: bottom;
+  transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.cast li:hover img {
+  transform: translateY(-4%) rotate(-2deg);
 }
 .fair {
-  margin: 2.4em 0 0;
+  max-width: none;
+  padding: 22px var(--side);
+  font-weight: 800;
+  text-align: center;
 }
 
 .arena {
-  display: grid;
-  grid-template-columns: minmax(300px, 1fr) minmax(0, 1.25fr);
-  gap: clamp(32px, 5vw, 90px);
-  padding: clamp(56px, 8vw, 120px) var(--side);
-  color: #fff;
-  background: var(--night);
-}
-.arena-text {
-  align-self: start;
-  position: sticky;
-  top: 110px;
-}
-.arena dl {
-  margin: 2em 0 0;
-}
-.arena dl div {
-  padding: 0.85em 0;
-  border-top: 1px solid #ffffff38;
-}
-.arena dt {
-  font-weight: 800;
-}
-.arena dd {
-  margin: 0;
-  color: #d9d5ff;
-}
-.maps {
-  display: grid;
-  gap: 20px;
-}
-.maps img {
-  width: 100%;
+  padding: clamp(60px, 8vw, 120px) var(--side);
   background: linear-gradient(var(--sky), var(--haze));
-  border-radius: 14px;
+}
+.shuffle {
+  display: grid;
+  grid-template-columns: minmax(280px, 1fr) minmax(0, 1.7fr);
+  align-items: center;
+  gap: clamp(24px, 4vw, 64px);
+}
+.shuffle h2 {
+  margin-bottom: 0.35em;
+}
+.shuffle button {
+  margin-top: 1.1em;
+  cursor: pointer;
+}
+.map {
+  position: relative;
+  aspect-ratio: 1840 / 1060;
+}
+.map img {
+  /* The clouds run past the frame, so let them thin out. */
+  mask:
+    linear-gradient(90deg, #0000, #000 7% 93%, #0000) intersect,
+    linear-gradient(#000 84%, #0000);
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  transform: scale(0.94);
+  transition:
+    opacity 0.18s,
+    transform 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.map img.on {
+  opacity: 1;
+  transform: none;
+}
+.traps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 32px clamp(20px, 3vw, 52px);
+  margin: clamp(44px, 5vw, 84px) 0 0;
+}
+.traps img {
+  height: clamp(110px, 11vw, 170px);
+  width: auto;
+  margin-bottom: 16px;
+}
+.traps dt {
+  font:
+    400 clamp(22px, 1.9vw, 29px) / 1.1 "Lilita One",
+    Nunito,
+    sans-serif;
+}
+.traps dd {
+  margin: 0.3em 0 0;
+  line-height: 1.4;
 }
 
 .made {
+  padding: clamp(60px, 8vw, 120px) var(--side);
+  background: var(--cream);
+}
+.made .inner {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0 clamp(32px, 6vw, 110px);
-  padding: clamp(56px, 8vw, 120px) var(--side);
+  grid-template-columns: 1fr 1.05fr;
+  gap: 0 clamp(36px, 7vw, 120px);
 }
 .made h2 {
-  grid-column: 1 / -1;
+  margin-bottom: 0.45em;
 }
-.made table {
-  align-self: start;
-  width: 100%;
-  border-collapse: collapse;
+.story p + p {
+  margin-top: 1em;
 }
-.made caption {
-  padding-bottom: 0.5em;
+.code {
+  display: inline-block;
+  margin-top: 1.4em;
   font-weight: 800;
-  text-align: left;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 5px;
 }
-.made :is(th, td) {
-  padding: 0.75em 0;
-  border-top: 1px solid #26214f40;
-  text-align: left;
-  vertical-align: top;
+.made dl {
+  margin: 0;
 }
-.made th {
-  width: 7.2em;
-  font-weight: 800;
+.made dl div {
+  display: grid;
+  grid-template-columns: minmax(150px, 0.8fr) 1fr;
+  align-items: baseline;
+  gap: 4px 20px;
+  padding: 16px 0;
+  border-bottom: 3px solid var(--night);
+}
+.made dl div:first-child {
+  padding-top: 0;
+}
+.made dt {
+  font:
+    400 clamp(26px, 2.7vw, 40px) / 1.1 "Lilita One",
+    Nunito,
+    sans-serif;
+}
+.made dd {
+  margin: 0;
+  line-height: 1.4;
 }
 
 .last {
-  display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(260px, 1fr);
-  align-items: center;
-  gap: clamp(24px, 5vw, 80px);
-  padding: clamp(40px, 6vw, 90px) var(--side) 0;
-  background: linear-gradient(var(--sky), var(--haze) 82%, #5cc5cf 82%);
+  padding: clamp(48px, 6vw, 90px) var(--side) 0;
+  background: var(--coral);
 }
-.last img {
-  padding-bottom: clamp(14px, 2.4vw, 36px);
+.last .inner {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  align-items: center;
+  gap: clamp(24px, 4vw, 64px);
 }
 .last h2 {
-  color: #fff;
-  text-shadow: 0 0.05em 0 var(--night);
+  margin-bottom: 0.5em;
+  font-size: clamp(42px, 6vw, 88px);
+}
+.last img {
+  align-self: end;
 }
 footer {
   padding: 26px var(--side);
   color: #fff;
-  background: var(--night);
 }
 footer p {
-  margin: 0;
+  max-width: none;
+  text-align: center;
 }
 
 @media (max-width: 860px) {
-  .bar nav {
+  .bar nav a:not(.keep) {
     display: none;
   }
-  .bar .play {
-    margin-left: auto;
-  }
   .hero {
-    grid-template-columns: minmax(0, 1fr);
+    display: block;
+    height: auto;
     min-height: 0;
+    max-height: none;
+  }
+  .hero h1 {
+    font-size: clamp(42px, 12vw, 84px);
   }
   .pitch {
-    padding-bottom: 12px;
+    gap: 18px;
+    padding-top: 10px;
   }
-  .fight {
-    justify-self: center;
+  .scene img {
+    position: static;
     width: 100%;
-    max-width: 460px;
+    margin-top: -6vw;
+    transform: none;
   }
-  .show,
-  .arena,
-  .made,
-  .last {
+  .rules,
+  .shuffle,
+  .made .inner,
+  .last .inner {
     grid-template-columns: minmax(0, 1fr);
   }
-  .arena-text {
-    position: static;
+  .show {
+    padding-inline: 12px;
   }
-  .cast ul {
+  .rules {
+    padding: 0 8px;
+  }
+  .clip video {
+    border-radius: 14px;
+  }
+  .toggle {
+    right: 10px;
+    bottom: 10px;
+  }
+  .cast ul,
+  .traps {
     grid-template-columns: 1fr 1fr;
-    row-gap: 36px;
   }
-  .made table {
-    margin-top: 1.6em;
+  .cast li img {
+    height: clamp(180px, 46vw, 340px);
   }
-  .last div {
-    grid-row: 1;
+  .map {
+    margin-inline: calc(var(--side) * -0.7);
+  }
+  .made dl {
+    margin-top: 2.4em;
+  }
+  .last {
+    text-align: center;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
-  .play {
-    transition: none;
+  *,
+  .cast li:hover img {
+    transition: none !important;
+  }
+  .cast li:hover img {
+    transform: none;
   }
 }
