@@ -65,8 +65,8 @@ export class Match {
         bot: !!this.api && id > 0,
       };
     });
-    this.players = bodies.slice(0, -4);
-    this.items = bodies.slice(-4, -1);
+    this.players = bodies.slice(0, -2);
+    this.items = bodies.slice(-2, -1);
     this.crown = bodies.at(-1);
     this.crown.owner = this.players[rows.at(-1)[10]];
     Object.assign(rows, {
@@ -76,6 +76,7 @@ export class Match {
       radius: this.radius,
       glove: this.glove,
       punch: this.punch,
+      powers: this.powers,
       lids: this.lids,
       roller: this.roller,
     });

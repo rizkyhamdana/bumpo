@@ -255,7 +255,7 @@
         padding-bottom: 2vh;
       }
     }
-    body.lobby :is(header, #scores, #labels, #feed, #help, footer) {
+    body.lobby :is(header, #scores, #labels, #feed, #help, #power, footer) {
       visibility: hidden;
     }
     .cast {
@@ -421,6 +421,36 @@
         top: calc(3% + 3em);
       }
     }
+    #power {
+      position: absolute;
+      right: 3%;
+      bottom: 3%;
+      display: grid;
+      grid-template-columns: auto auto;
+      align-items: center;
+      gap: 0 0.7em;
+      padding: 0.6em 1em;
+      color: #2a1935;
+      background: #ffd23f;
+      border-radius: 14px;
+    }
+    #power[hidden] {
+      display: none;
+    }
+    #power b {
+      color: inherit;
+      font-size: 1.15em;
+    }
+    #power kbd {
+      grid-row: span 2;
+      font-size: 1.5em;
+      padding: 0.15em 0.55em;
+    }
+    @media (max-width: 650px) {
+      #power {
+        bottom: 17%;
+      }
+    }
     #champion {
       display: none;
       position: absolute;
@@ -444,7 +474,7 @@
       display: block;
     }
     body:is(.victory, .honours)
-      :is(header, #scores, #labels, #feed, #help, footer) {
+      :is(header, #scores, #labels, #feed, #help, #power, footer) {
       visibility: hidden;
     }
     @media (max-width: 650px) {
@@ -485,6 +515,7 @@
   <div id="feed"></div>
   <footer id="hint"></footer>
   <div id="help" class="keys" hidden></div>
+  <div id="power" hidden></div>
   <div id="champion"></div>
   <div id="modal"><section>Memuat arena…</section></div>
   <script>

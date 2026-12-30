@@ -20,6 +20,7 @@ const files = {
   CROWN_DATA: "assets/props/Crown.glb",
   PODIUM_DATA: "assets/props/Podium.glb",
   TRAPS_DATA: "assets/props/Traps.glb",
+  POWERS_DATA: "assets/props/Powers.glb",
   WASM_DATA: "arena/target/wasm32-unknown-unknown/release/bumpo.wasm",
 };
 let script = outputFiles[0].text;

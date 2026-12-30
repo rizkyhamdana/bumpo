@@ -3,7 +3,7 @@ import { cameraAim, positionCamera } from "./camera.mjs";
 import { cueReader, speaker } from "./sound.mjs";
 import { band } from "./music.mjs";
 import { buildSky } from "./sky.js";
-import { buildTraps, crownLight } from "./props.js";
+import { POWERS, buildPowers, buildTraps, crownLight } from "./props.js";
 import { CHEER, buildCeremony, podiumRows } from "./ceremony.js";
 import { rig } from "./ragdoll.mjs";
 import { Match } from "./brawl.mjs";
@@ -111,6 +111,7 @@ async function boot() {
     ["Ctrl / F", "seruduk"],
     ["Klik kiri / J", "tampar"],
     ["Tahan E / K", "angkat, lepas untuk lempar"],
+    ["Q", "pakai power-up"],
     ["Klik kanan + geser", "putar kamera"],
     ["V", "ganti kamera"],
     ["+ / −", "zoom"],
@@ -156,25 +157,19 @@ async function boot() {
       (i * Math.PI) / 3;
   const drawSky = await buildSky(bytes("SKY_DATA"), scene, deck, arm, box);
   const drawTraps = await buildTraps(bytes("TRAPS_DATA"), scene);
+  const drawPowers = await buildPowers(bytes("POWERS_DATA"), scene);
   const shine = crownLight(scene);
   const ceremony = await buildCeremony(bytes("PODIUM_DATA"), scene);
-  const items = [group(), group(), group()],
+  const items = [group()],
     crown = group();
-  box(0, 0.25, 0, 0.67, 0.62, 0.65, 0xc07847, 0.08, items[0]);
-  box(0, 0.26, 0, 0.14, 0.64, 0.68, 0xffdfa1, 0.02, items[0]);
   const ball = new T.Mesh(
     new T.SphereGeometry(0.38, 24, 16),
     new T.MeshStandardMaterial({ color: 0x5224ab }),
   );
   ball.position.y = 0.38;
-  items[1].add(ball);
+  items[0].add(ball);
   for (let i = -1; i <= 1; i++)
-    disk(items[1], i * 0.11, 0.742, i === 0 ? 0.12 : -0.04, 0.05, 0.03, ink);
-  box(0, 0.37, 0, 0.72, 0.16, 0.65, 0xff6342, 0.05, items[2]);
-  box(0, 0.68, -0.27, 0.72, 0.6, 0.12, 0xff6342, 0.06, items[2]);
-  for (let x of [-0.25, 0.25])
-    for (let z of [-0.23, 0.23])
-      box(x, 0.18, z, 0.09, 0.36, 0.09, ink, 0, items[2]);
+    disk(items[0], i * 0.11, 0.742, i === 0 ? 0.12 : -0.04, 0.05, 0.03, ink);
   const regalia = await new GLTFLoader().parseAsync(bytes("CROWN_DATA"), "");
   regalia.scene.traverse((o) => {
     if (!o.isMesh) return;
@@ -557,6 +552,7 @@ async function boot() {
         <li><b>Rebut mahkotanya</b>Sentuh mahkota di tengah arena.<span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> gerak</span></li>
         <li><b>Jangan sampai lepas</b>Yang memegang paling lama dalam 60 detik menang.<span><kbd>Shift</kbd> lari <kbd>Spasi</kbd> lompat</span></li>
         <li><b>Jahili yang pegang</b>Tampar, atau angkat lalu lempar keluar arena. Kalau kamu yang diangkat, tekan Spasi terus.<span><kbd>Klik kiri</kbd> tampar <kbd>Tahan E</kbd> angkat, lepas untuk lempar</span></li>
+        <li><b>Ambil gelembung</b>Isinya tinju pegas, kulit pisang, atau sepatu roket.<span><kbd>Q</kbd> pakai</span></li>
       </ol>
       <p>Tahan klik kanan lalu geser untuk memutar kamera. Lupa tombolnya? Tekan <kbd>H</kbd> saat main.</p>`,
       [["Ke menu ↵", menu]],
@@ -740,6 +736,7 @@ async function boot() {
       taps.slap = true;
       taps.aim = aim();
     }
+    if (k === "KeyQ") taps.use = true;
     if (k === "KeyF" || k === "ControlLeft") taps.dive = true;
     if (k === "KeyE" || k === "KeyK") taps.grab = true;
   }
@@ -849,9 +846,7 @@ async function boot() {
       if (state === "play") {
         const held = (...codes) => Number(codes.some((code) => keys.has(code)));
         turn(
-          (held("ArrowRight", "KeyR") - held("ArrowLeft", "KeyQ")) *
-            delta *
-            2.35,
+          (held("ArrowRight") - held("ArrowLeft")) * delta * 2.35,
           (held("ArrowDown") - held("ArrowUp")) * delta * 0.85,
         );
         if (mode === 0)
@@ -919,9 +914,9 @@ async function boot() {
       if (podium) o.visible = false;
       o.rotation.z = o.position.y > 0.1 ? time * 0.12 : 0;
     });
-    pos(crown, game.crown, n + 3);
+    pos(crown, game.crown, n + 1);
     crown.rotation.set(0, time * 0.055, 0);
-    const owner = frame ? frame[n + 3][10] : game.crown.owner?.id;
+    const owner = frame ? frame[n + 1][10] : game.crown.owner?.id;
     if (!stage && (owner == null || owner < 0))
       crown.position.y += 0.16 + 0.06 * Math.sin(time * 0.09);
     actors.forEach((a, i) => {
@@ -1012,6 +1007,16 @@ async function boot() {
         (stun ? " ✹" : !frame && Math.max(...p.anger) > 0.6 ? " 😡" : "");
     });
     if (podium && star === undefined) crown.visible = false;
+    drawPowers(
+      frame || game,
+      actors.map((actor, i) =>
+        actor.root.visible && !(mode === 1 && i === me)
+          ? (at(i) ?? game.history.at(-1)?.[i])
+          : null,
+      ),
+      time,
+      !!podium,
+    );
     const wearer = actors[stage ? star : owner];
     if (wearer?.root.visible) {
       // Rest on the helmet dome and follow every wobble.
@@ -1027,6 +1032,7 @@ async function boot() {
       shown: crown.visible,
       own: mode === 1 && owner === me,
       clock: glowTime,
+      eye: cam.position,
     });
     $("#round").innerHTML = replaying
       ? "REPLAY ×0.5"
@@ -1060,12 +1066,19 @@ async function boot() {
       news = "TINJU! Lompat atau keluar dari jalur merah";
     else if (event && time - event[0] < 90) news = event[1];
     else if (time < 180) news = "Rebut mahkota di tengah arena!";
+    else if (time < 420) news = "Ambil gelembung untuk dapat power-up";
     else if (time > 600 && time < 840 && !game.punch)
       news = "Injak tombol merah untuk meninju jalur tengah";
     $("#feed").textContent = news;
     $("#feed").hidden = !news;
     $("#hint").classList.toggle("faded", !!frame || time > 600);
     $("#help").hidden = !help || state !== "play";
+    const [mine, rush] = (game.history.at(-1)?.[me] ?? []).slice(24, 26);
+    const carried = POWERS[mine ?? 0];
+    $("#power").hidden = state !== "play" || !(carried || rush);
+    $("#power").innerHTML = carried
+      ? `<kbd>Q</kbd><b>${carried.name}</b>${carried.does}`
+      : `<b>Sepatu roket</b>${((rush ?? 0) / 60).toFixed(1)}`;
     const impact = frame ? frame.impact : game.impact;
     const age = impact ? time - impact.time : 100;
     sparks.visible = age >= 0 && age < 13;

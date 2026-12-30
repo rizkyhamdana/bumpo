@@ -63,7 +63,7 @@ pub fn roller(time: u32, seed: u32) -> Option<Roller> {
 
 impl Game {
     pub(super) fn trapdoors(&mut self) {
-        let bodies = &self.b[..self.n + 3];
+        let bodies = &self.b[..self.n + PROPS];
         for (t, lid) in self.lids.iter_mut().zip(self.map.lids) {
             if *t > 0 {
                 *t = (*t + 1) % RESET
@@ -76,6 +76,9 @@ impl Game {
         }
     }
     pub(super) fn danger(&self, pos: Vec2) -> bool {
+        if self.peel_near(pos) {
+            return true;
+        }
         self.map
             .lids
             .iter()

@@ -1,6 +1,7 @@
 mod ai;
 mod doll;
 mod layout;
+mod power;
 mod traps;
 use doll::Doll;
 use glam::{Vec2, vec2};
@@ -10,6 +11,8 @@ use serde_json::{Value, json};
 // One player per character. Same order as web/cast.mjs.
 pub const CAST: [&str; 4] = ["Bumpo", "Mimi", "Boba", "Piko"];
 // Presses needed to break free, and the ticks a carrier needs before throwing.
+// Loose things to lift and throw. The crown comes right after them.
+const PROPS: usize = 1;
 pub const KICKS: u32 = 4;
 const SWING: u32 = 24;
 #[derive(Clone, Copy, Serialize, Deserialize, Default)]
@@ -75,6 +78,8 @@ struct Body {
     immune: u32,
     // Cannot be picked up again for a moment after a throw or an escape.
     grace: u32,
+    power: u8,
+    boost: u32,
     struggle: u32,
     letting_go: bool,
     pose: u32,
@@ -114,6 +119,7 @@ pub struct Game {
     lock: u32,
     punch: u32,
     lids: traps::Lids,
+    powers: power::Powers,
     trigger: Option<usize>,
     map: Layout,
     event: (u32, String),
@@ -162,6 +168,7 @@ impl Game {
             lock: 0,
             punch: 0,
             lids: Default::default(),
+            powers: Default::default(),
             trigger: None,
             map,
             event: Default::default(),
@@ -212,7 +219,7 @@ impl Game {
         self.punch = self.punch.saturating_sub(1);
         if self.punch == 0 {
             let button = self.map.button;
-            let target = (0..self.n + 3).find(|&i| {
+            let target = (0..self.n + PROPS).find(|&i| {
                 let p = self.b[i];
                 p.free() && p.y < 0.2 && p.pos.distance(button) < 0.64
             });
@@ -227,7 +234,7 @@ impl Game {
             }
         }
         if (243..=255).contains(&self.punch) {
-            for j in 0..self.n + 3 {
+            for j in 0..self.n + PROPS {
                 let p = self.b[j];
                 if !p.free()
                     || p.y > 0.76
@@ -257,7 +264,7 @@ impl Game {
             return;
         };
         let dir = self.b[i].dir;
-        let ball = j == self.n + 1;
+        let ball = j >= self.n;
         let q = &mut self.b[j];
         q.owner = None;
         q.y = q.y.max(0.85);
@@ -316,7 +323,7 @@ impl Game {
         self.dolls[j] = Some(Doll::new(q, self.dolls[j].as_ref()));
         let at = q.pos;
         self.impact = json!({"time":self.time,"x":at.x,"y":q.y+0.86,"z":at.y,"power":power});
-        let c = self.n + 3;
+        let c = self.n + PROPS;
         if self.b[c].owner == Some(j) {
             self.b[c] = Body {
                 y: 1.,
@@ -400,7 +407,7 @@ impl Game {
     }
     fn think(&self, i: usize, profile: Profile) -> (Input, Option<usize>) {
         let p = self.b[i];
-        let c = self.n + 3;
+        let c = self.n + PROPS;
         let carrier = self.b[c].owner;
         let mut best = f32::NEG_INFINITY;
         let mut mode = 0;
@@ -513,8 +520,18 @@ impl Game {
         {
             p.dir = facing;
         }
+        if k.use_item && p.power > 0 && p.held.is_none() {
+            self.use_power(i)
+        }
+        let p = &mut self.b[i];
         let speed = if k.run { 5.5 } else { 3.9 } * if p.held.is_some() { 0.76 } else { 1. };
-        p.v = p.v.lerp(dir * speed, 0.28);
+        if p.boost > 0 {
+            // Boots only know forward, and take their time to turn.
+            let heading = if dir != Vec2::ZERO { dir } else { p.dir };
+            p.v = p.v.lerp(heading * 9.4, 0.055)
+        } else {
+            p.v = p.v.lerp(dir * speed, 0.28)
+        }
         if k.jump && p.y <= traps::floor(&map, lids, p.y, p.pos) + 0.001 {
             p.vy = 7.
         }
@@ -560,15 +577,15 @@ impl Game {
             if let Some(j) = enemy.filter(|_| aim == Vec2::ZERO) {
                 self.b[i].dir = (self.b[j].pos - p.pos).normalize_or_zero()
             }
-        } else if k.grab || k.use_item {
-            let item = closest(self.n, self.n + 3);
-            let Some(j) = (if k.use_item { item } else { enemy.or(item) }) else {
+        } else if k.grab {
+            let item = closest(self.n, self.n + PROPS);
+            let Some(j) = enemy.or(item) else {
                 return;
             };
             if self.b[j].immune + self.b[j].grace > 0 || self.b[j].held.is_some() {
                 return;
             }
-            let c = self.n + 3;
+            let c = self.n + PROPS;
             if self.b[c].owner == Some(j) {
                 self.b[c] = Body {
                     y: 1.,
@@ -599,14 +616,16 @@ impl Game {
         self.time += 1;
         self.punch_lane();
         self.trapdoors();
+        self.powers();
         self.lock = self.lock.saturating_sub(1);
-        let c = self.n + 3;
+        let c = self.n + PROPS;
         for i in 0..self.n {
             let p = &mut self.b[i];
             for v in [
                 &mut p.stun,
                 &mut p.immune,
                 &mut p.grace,
+                &mut p.boost,
                 &mut p.pose,
                 &mut p.cd,
                 &mut p.dive,
@@ -617,7 +636,7 @@ impl Game {
                 *a = (*a - 0.003).max(0.)
             }
             let (k, t) = if let Some(profile) = p.bot {
-                if self.b[self.n + 3].owner == Some(i) {
+                if self.b[self.n + PROPS].owner == Some(i) {
                     let runner = self.b[i];
                     if self.time >= runner.rethink || runner.pos.distance(runner.route) < 0.6 {
                         self.b[i].route = self.escape(i, profile.kind);
@@ -630,7 +649,7 @@ impl Game {
                 if self.b[i].owner.is_some() {
                     k.jump = (self.time + i as u32 * 5).is_multiple_of(14)
                 }
-                (self.sidestep(i, k), target)
+                (self.sidestep(i, self.tactics(i, k)), target)
             } else {
                 (inputs.get(i).copied().unwrap_or_default(), None)
             };
@@ -708,7 +727,7 @@ impl Game {
                 p.y = floor;
                 p.vy = 0.;
                 if p.flight == 0 {
-                    p.v *= 0.89
+                    p.v *= if p.boost > 0 { 0.985 } else { 0.89 }
                 }
             }
             if i == c {
@@ -731,6 +750,8 @@ impl Game {
                 q.y = 0.;
                 q.vy = 0.;
                 q.flight = 0;
+                q.power = 0;
+                q.boost = 0;
                 q.out = 120;
                 continue;
             }
@@ -745,7 +766,7 @@ impl Game {
                         && p.pos.distance(q.pos) < 0.92
                         && (p.y - q.y).abs() < 1.48
                 }) {
-                    self.hit(j, src, p.v, if i == self.n + 1 { 14. } else { 10. });
+                    self.hit(j, src, p.v, if i >= self.n { 14. } else { 10. });
                     self.b[i].flight = 0;
                     self.b[i].dive = 0;
                     self.b[i].v *= -0.2;
@@ -877,7 +898,9 @@ impl Game {
                     p.anger.iter().copied().fold(0f32, f32::max),
                     self.name(i),
                     p.lifting_prop,
-                    p.struggle
+                    p.struggle,
+                    p.power,
+                    p.boost
                 ])
             })
             .collect();
@@ -891,7 +914,7 @@ impl Game {
             .zip(self.lids)
             .map(|(&lid, t)| json!({"x":lid.x,"z":lid.y,"t":t}))
             .collect();
-        json!({"kicks":KICKS,"lids":lids,"roller":roller,"hill":self.map.hills(),"punch":self.punch,"glove":self.glove(),"button":xy(self.map.button),"rows":rows,"time":self.time,"end":self.end,"event":self.event,"highlight":self.highlight,"impact":self.impact,"angle":self.angle(),"wind":self.wind(),"radius":self.radius(),"pad":xy(self.map.pad),"pivot":xy(self.map.pivot),"fan":xy(self.map.fan)})
+        json!({"powers":self.powers_json(),"kicks":KICKS,"lids":lids,"roller":roller,"hill":self.map.hills(),"punch":self.punch,"glove":self.glove(),"button":xy(self.map.button),"rows":rows,"time":self.time,"end":self.end,"event":self.event,"highlight":self.highlight,"impact":self.impact,"angle":self.angle(),"wind":self.wind(),"radius":self.radius(),"pad":xy(self.map.pad),"pivot":xy(self.map.pivot),"fan":xy(self.map.fan)})
     }
 }
 impl Body {
@@ -1070,12 +1093,12 @@ mod tests {
         }
         assert!(traps::over_hole(&g.map, g.lids, lid));
         assert!(g.b[0].out == 0 && g.b[0].y == 0.);
-        g.b[5] = Body::at(lid);
+        g.b[3] = Body::at(lid);
         g.b[0].pos = vec2(5., 0.);
         for _ in 0..30 {
             g.tick(&[])
         }
-        assert_eq!(g.b[5].y, 0.);
+        assert_eq!(g.b[3].y, 0.);
     }
     #[test]
     fn roller_warns_then_hits_only_its_lane() {
@@ -1199,7 +1222,7 @@ mod tests {
         }
         g.b[0].pos = g.b[2].pos;
         g.tick(&[Input {
-            use_item: true,
+            grab: true,
             ..Default::default()
         }]);
         assert_eq!(g.b[0].held, Some(2));

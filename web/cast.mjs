@@ -137,6 +137,7 @@ export function animator(model, animations) {
     const prefix = data[22] ? "Prop" : "";
     const clip = {
       slap: "Slap",
+      punch: "Slap",
       lift: prefix + "Hoist",
       throw: prefix + "Toss",
     }[move];

@@ -10,6 +10,7 @@ Game rebutan mahkota 3D di browser. Empat karakter saling tampar, angkat, dan le
 
 - Solo melawan satu sampai tiga bot dengan gaya main yang berbeda, atau online 2 sampai 4 orang lewat kode room.
 - Letak jebakan, bukit, dan benda diacak setiap pertandingan: lantai jeblos, bola gelinding, tinju raksasa, palu, kipas, dan trampolin.
+- Tiga power-up: tinju pegas, kulit pisang, dan sepatu roket.
 - Tiga kamera: third person, first person, dan arena dari atas.
 - Musik dan semua efek suara dibuat lewat kode, tanpa berkas rekaman.
 
@@ -17,6 +18,7 @@ Game rebutan mahkota 3D di browser. Empat karakter saling tampar, angkat, dan le
 |---|---|
 | W A S D, Shift, Spasi | Gerak, lari, lompat |
 | Spasi berkali-kali | Lepas saat diangkat |
+| Q | Pakai power-up |
 | Klik kiri | Tampar |
 | Tahan E, lalu lepas | Angkat, lempar |
 | Klik kanan + geser | Putar kamera |

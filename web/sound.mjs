@@ -14,6 +14,10 @@ export function cueReader() {
       impact: game.impact?.time ?? -1,
       moves: game.history.at(-1)?.map((r) => r[11]) ?? [],
       kicks: game.history.at(-1)?.map((r) => r[23] ?? 0) ?? [],
+      power: game.history.at(-1)?.map((r) => r[24] ?? 0) ?? [],
+      boost: game.history.at(-1)?.map((r) => r[25] ?? 0) ?? [],
+      peels: game.powers?.peels.length ?? 0,
+      shots: game.powers?.shots.length ?? 0,
       carried: game.history.at(-1)?.map((r) => r[10] >= 0) ?? [],
       rise: rows.map(() => 0),
     };
@@ -38,6 +42,8 @@ export function cueReader() {
         add("swing", p, own);
       if (move === "lift" && old.moves[i] !== "lift") add("lift", p, own);
       if (p.throws > q.throws) add("toss", p, own);
+      if (now.power[i] && !old.power[i]) add("pickup", p, own);
+      if (now.boost[i] > old.boost[i]) add("rocket", p, own);
       if (now.kicks[i] > old.kicks[i])
         add(now.kicks[i] < game.kicks ? "kick" : "escape", p, own);
       if (p.stun > q.stun && p.stun <= 14) add("dive", p, own);
@@ -57,6 +63,9 @@ export function cueReader() {
     });
     if (now.rolling > old.rolling)
       add(now.rolling === 1 ? "horn" : "rumble", null, true);
+    if (now.shots > old.shots) add("spring", null, true);
+    if (now.peels > old.peels) add("plop", null, true);
+    if (now.peels < old.peels) add("slip", null, true);
     if (now.punch > old.punch) add("button", null, true);
     if (old.punch > 255 && now.punch <= 255) add("glove", null, true);
     const left = Math.ceil((game.end - now.time) / 60);
@@ -147,6 +156,20 @@ export const recipes = {
   toss: [
     noise(700, 2600, 1.2, 0.24, 0.5, 0, 0.07),
     tone("triangle", 480, 1150, 0.24, 0.24),
+  ],
+  pickup: tune("sine", [523, 784, 1175], 0.055, 0.14, 0.4),
+  spring: [
+    tone("triangle", 130, 520, 0.3, 0.5, 0, 26),
+    noise(700, 2200, 1, 0.16, 0.7),
+  ],
+  plop: [tone("sine", 420, 150, 0.12, 0.5)],
+  slip: [
+    tone("sine", 700, 2100, 0.2, 0.35),
+    tone("sine", 2100, 380, 0.3, 0.35, 0.2),
+  ],
+  rocket: [
+    noise(260, 900, 0.7, 0.8, 1.3, 0, 0.12),
+    tone("sawtooth", 70, 170, 0.7, 0.16),
   ],
   kick: [tone("square", 300, 520, 0.07, 0.22), noise(1300, 900, 1, 0.05, 0.5)],
   escape: [

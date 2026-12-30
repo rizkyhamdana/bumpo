@@ -1,5 +1,5 @@
 use super::*;
-pub const LIDS: usize = 4;
+pub const LIDS: usize = 2;
 const HILL_RADIUS: f32 = 1.8;
 const HILL_HEIGHT: f32 = 0.95;
 
@@ -12,7 +12,9 @@ pub struct Layout {
     pub pad: Vec2,
     pub button: Vec2,
     pub lids: [Vec2; LIDS],
-    pub homes: [Vec2; 3],
+    pub homes: [Vec2; PROPS],
+    // Where power-ups take turns to appear.
+    pub gifts: [Vec2; 4],
 }
 // The hand-placed arena. Seed 0 keeps it for tests, menus and comparisons.
 const CLASSIC: Layout = Layout {
@@ -21,13 +23,14 @@ const CLASSIC: Layout = Layout {
     fan: vec2(6., 1.),
     pad: vec2(-6., -3.),
     button: vec2(2.8, 1.55),
-    lids: [
-        vec2(-2.9, -3.1),
-        vec2(8.1, -2.4),
-        vec2(-8.1, 2.4),
-        vec2(8.1, 2.4),
+    lids: [vec2(-2.9, -3.1), vec2(8.1, 2.4)],
+    homes: [vec2(3., -2.7)],
+    gifts: [
+        vec2(-4.8, -1.3),
+        vec2(4.8, -1.3),
+        vec2(0., -4.3),
+        vec2(-0.2, 4.6),
     ],
-    homes: [vec2(-4., 1.), vec2(3., -2.7), vec2(2., 2.8)],
 };
 pub fn start(i: usize, n: usize) -> Vec2 {
     let a = std::f32::consts::TAU * i as f32 / n as f32;
@@ -107,10 +110,12 @@ impl Layout {
             lids,
             pad: plan.spot(1., 2.2, |_| true)?,
             button: plan.spot(0.75, 1.9, beside_gloves)?,
-            homes: [
-                plan.spot(0.5, 1.4, |_| true)?,
-                plan.spot(0.5, 1.4, |_| true)?,
-                plan.spot(0.5, 1.4, |_| true)?,
+            homes: [plan.spot(0.5, 1.4, |_| true)?],
+            gifts: [
+                plan.spot(0.9, 2.4, |p| p.x < -2.)?,
+                plan.spot(0.9, 2.4, |p| p.x > 2.)?,
+                plan.spot(0.9, 2.4, |p| p.y < 0.)?,
+                plan.spot(0.9, 2.4, |p| p.y > 0.)?,
             ],
         })
     }
