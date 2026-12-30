@@ -42,6 +42,7 @@ if (server && !/^wss?:\/\/[\w.:-]+\/ws$/.test(server))
 const setup = server
   ? `window.matchServer = ${JSON.stringify(server)};`
   : "window.soloOnly = true;";
+const home = 'window.homePage = "./";';
 rmSync("site/media", { recursive: true, force: true });
 cpSync("web/landing", "site", { recursive: true });
 writeFileSync(
@@ -49,6 +50,6 @@ writeFileSync(
   page.replace(
     "  <header>",
     () =>
-      `  <link rel="icon" type="image/png" href="media/icon.png" />\n  <script>${setup}</script>\n  <header>`,
+      `  <link rel="icon" type="image/png" href="media/icon.png" />\n  <script>${setup} ${home}</script>\n  <header>`,
   ),
 );

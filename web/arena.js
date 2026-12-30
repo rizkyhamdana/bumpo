@@ -535,6 +535,19 @@ async function boot() {
       localStorage.setItem("bumpo.cast", cast[i].name);
     } catch {}
   }
+  const goHome = () => (location.href = window.homePage);
+  // Without a keyboard nobody can move, so say so before the menu.
+  function needsKeys() {
+    dialog(
+      "guide",
+      "Buka di laptop",
+      "<p>Bumpo dimainkan dengan keyboard, jadi belum bisa dimainkan lewat layar sentuh.</p>",
+      [
+        ...(window.homePage ? [["Halaman depan", goHome]] : []),
+        ["Aku punya keyboard", menu],
+      ],
+    );
+  }
   function guide() {
     game = new Match(ai);
     dialog(
@@ -594,6 +607,7 @@ async function boot() {
             menu();
           },
         ],
+        ...(window.homePage ? [["Halaman depan", goHome]] : []),
       ],
     );
     panel.querySelectorAll(".cast button").forEach(
@@ -1092,7 +1106,8 @@ async function boot() {
     perform?.(mood());
     requestAnimationFrame(loop);
   }
-  menu();
+  if (matchMedia("(hover: none) and (pointer: coarse)").matches) needsKeys();
+  else menu();
   requestAnimationFrame(loop);
 }
 boot();

@@ -27,3 +27,20 @@ document.querySelector(".shuffle button").onclick = () => {
   shown = (shown + step) % maps.length;
   maps.forEach((map, i) => map.classList.toggle("on", i === shown));
 };
+
+// On a phone the button hands the address over to a computer.
+const address = new URL("./", location.href).href;
+for (const button of document.querySelectorAll(".send"))
+  button.onclick = async () => {
+    try {
+      if (navigator.share)
+        await navigator.share({ title: "Bumpo", url: address });
+      else {
+        await navigator.clipboard.writeText(address);
+        button.textContent = "Link tersalin";
+      }
+    } catch (error) {
+      // Closing the share sheet is a choice, not a failure.
+      if (error.name !== "AbortError") button.textContent = address;
+    }
+  };

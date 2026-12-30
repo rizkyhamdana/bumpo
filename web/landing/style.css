@@ -400,13 +400,67 @@ a {
 .last img {
   align-self: end;
 }
+/* The front edge of the arena floor: cream pads, coral rim, tilted tiles. */
 footer {
-  padding: 26px var(--side);
   color: #fff;
+  background: linear-gradient(#180f44, var(--night) 160px);
+}
+footer:before {
+  content: "";
+  display: block;
+  height: 92px;
+  background:
+    url("media/tiles.svg") repeat-x center bottom / 360px 46px,
+    url("media/pads.svg") repeat-x center top / 240px 14px,
+    linear-gradient(#f08a55, #d9743f) no-repeat top / 100% 40px;
+}
+footer .inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 32px 64px;
+  padding: clamp(36px, 4vw, 60px) var(--side) clamp(40px, 4.5vw, 68px);
+  max-width: calc(var(--wide) + 2 * var(--side));
+}
+footer .logo {
+  color: var(--gold);
+  font-size: clamp(56px, 7vw, 104px);
+  text-shadow: none;
 }
 footer p {
-  max-width: none;
-  text-align: center;
+  margin-top: 10px;
+}
+footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 28px;
+}
+footer nav a {
+  padding: 8px 0;
+  font-weight: 800;
+  text-decoration: none;
+}
+footer nav a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 6px;
+}
+
+/* Phones and tablets have no keys to play with. */
+.phone {
+  display: none;
+}
+@media (hover: none) and (pointer: coarse) {
+  a.play,
+  .desk {
+    display: none;
+  }
+  .phone {
+    display: grid;
+    justify-items: center;
+    gap: 14px;
+  }
 }
 
 @media (max-width: 860px) {
