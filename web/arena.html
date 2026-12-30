@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="id">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Bumpo • Sky Punch Carnival</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      overflow: hidden;
+      background: linear-gradient(180deg, #589ae9, #8cdfef 53%, #ffcd9c);
+      font: 700 clamp(12px, 1.6vh, 18px) system-ui;
+      color: #fff;
+      user-select: none;
+    }
+    html {
+      background: #181538;
+    }
+    body {
+      isolation: isolate;
+    }
+    canvas {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+    }
+    header,
+    footer,
+    #feed,
+    #labels span,
+    #modal {
+      position: absolute;
+    }
+    header {
+      top: 3%;
+      left: 3%;
+      right: 3%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    strong,
+    h1 {
+      font: 1000 italic 2em system-ui;
+      letter-spacing: -0.06em;
+      color: #ffda49;
+      text-shadow: 0 0.08em #be502a;
+    }
+    #clock {
+      font-size: 2.2em;
+      font-variant-numeric: tabular-nums;
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+    #scores {
+      position: absolute;
+      top: 3%;
+      left: 3%;
+      min-width: 11em;
+      display: grid;
+      gap: 4px;
+    }
+    #scores div,
+    #labels span {
+      background: #16122edb;
+      border-radius: 8px;
+      padding: 4px 9px;
+    }
+    #labels span {
+      font-size: 0.82em;
+      transform: translate(-50%, -100%);
+      white-space: nowrap;
+    }
+    #labels .holder {
+      color: #2a1935 !important;
+      background: #ffd23f;
+      font-size: 1em;
+      box-shadow: 0 0 14px #ffd23fcc;
+    }
+    #feed {
+      bottom: 9%;
+      width: 100%;
+      text-align: center;
+      color: #ffde7b;
+      font-size: 1.2em;
+    }
+    footer {
+      bottom: 3%;
+      text-align: center;
+      width: 100%;
+      color: #ddd9ff;
+      font-size: 0.92em;
+    }
+    #modal {
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: #110d3128;
+    }
+    section {
+      background: #211c49f7;
+      border: 2px solid #655da0;
+      border-radius: 26px;
+      padding: clamp(15px, 3.5vh, 38px);
+      max-width: min(510px, 95vw);
+      text-align: center;
+      box-shadow: 0 16px 0 #110d3160;
+      max-height: 94vh;
+      overflow: auto;
+    }
+    h1 {
+      font-size: clamp(34px, 7vh, 72px);
+      margin: 0;
+      line-height: 1.05;
+    }
+    h2 {
+      margin: 0.45em 0;
+    }
+    p {
+      color: #d5d1ff;
+      line-height: 1.55;
+    }
+    .setup {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+      margin: 16px 0;
+    }
+    .setup label {
+      display: grid;
+      text-align: left;
+      gap: 6px;
+      color: #a7f6ff;
+      font-weight: 700;
+    }
+    select {
+      font: inherit;
+      color: white;
+      background: #302957;
+      border: 1px solid #867db7;
+      border-radius: 10px;
+      padding: 9px;
+    }
+    button {
+      color: white;
+      background: #494179;
+      border: none;
+      border-radius: 12px;
+      padding: 0.78em 1.1em;
+      margin: 5px;
+      font: 800 1em system-ui;
+      cursor: pointer;
+      box-shadow: 0 4px #100d26;
+    }
+    button:first-of-type {
+      background: #ffda49;
+      color: #2a1935;
+    }
+    button:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.15);
+    }
+    #modal[hidden] {
+      display: none;
+    }
+    small {
+      letter-spacing: 0.16em;
+      color: #9ff4ee;
+    }
+    b {
+      color: #ffda49;
+    }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      gap: 28px;
+      padding: 4px 1em;
+    }
+    input {
+      font: 800 1.2em monospace;
+      letter-spacing: 0.14em;
+      text-align: center;
+      width: 13em;
+      padding: 0.7em;
+      border-radius: 12px;
+      border: 0;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+    #modal h1 {
+      overflow-wrap: anywhere;
+    }
+    header,
+    #feed,
+    footer {
+      filter: drop-shadow(0 2px 2px #223a60);
+    }
+    #feed,
+    footer {
+      left: 50%;
+      transform: translateX(-50%);
+      width: max-content;
+      max-width: 96%;
+      padding: 0.5em 0.92em;
+      background: #171937dd;
+      border-radius: 13px;
+    }
+    #feed {
+      bottom: 10%;
+    }
+    footer {
+      bottom: 2%;
+      font-size: clamp(10px, 1.5vh, 15px);
+    }
+    #round,
+    #clock {
+      background: #222349ed;
+      border: 2px solid #ffecb5;
+      border-radius: 18px;
+      padding: 0.2em 0.6em;
+    }
+    #modal {
+      justify-items: start;
+      padding-left: 5vw;
+    }
+    section {
+      max-width: min(425px, 90vw);
+      background: #201c49f5;
+      border-color: #fff2b9;
+    }
+    @media (max-width: 650px) {
+      #modal {
+        justify-items: center;
+        padding-left: 0;
+      }
+      #round {
+        font-size: 10px;
+      }
+      #feed {
+        font-size: 12px;
+      }
+      #clock {
+        font-size: 1.45em;
+      }
+    }
+    @media (max-width: 650px) {
+      body.lobby #modal {
+        align-items: end;
+        padding-bottom: 2vh;
+      }
+    }
+    body.lobby :is(header, #scores, #labels, #feed, #help, footer) {
+      visibility: hidden;
+    }
+    .cast {
+      margin-top: 1.1em;
+      display: flex;
+      justify-content: center;
+      gap: 5px;
+    }
+    .cast button {
+      flex: 1;
+      padding: 8px 3px;
+      margin: 0;
+      background: #342e59;
+      color: white;
+      border: 2px solid transparent;
+      font-size: 0.91em;
+    }
+    .cast button:before {
+      content: "";
+      display: block;
+      margin: 0 auto 5px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--swatch);
+      box-shadow:
+        inset 2px 3px 0 #ffffff60,
+        inset -2px -4px 0 #0002;
+    }
+    .cast button[aria-pressed="true"] {
+      border-color: #ffda49;
+      color: #ffda49;
+      background: #161536;
+    }
+    button:focus-visible {
+      outline: 3px solid #fff;
+      outline-offset: 2px;
+    }
+    .steps {
+      list-style: none;
+      counter-reset: step;
+      margin: 14px 0;
+      padding: 0;
+      text-align: left;
+      font-weight: 500;
+      line-height: 1.45;
+    }
+    .steps li {
+      counter-increment: step;
+      position: relative;
+      padding: 0 0 0.95em 3em;
+    }
+    .steps li:before {
+      content: counter(step);
+      position: absolute;
+      left: 0;
+      top: 0.1em;
+      width: 2em;
+      line-height: 2em;
+      text-align: center;
+      font-weight: 900;
+      color: #2a1935;
+      background: #ffda49;
+      border-radius: 50%;
+    }
+    .steps :is(b, span) {
+      display: block;
+    }
+    .steps span {
+      margin-top: 0.35em;
+      color: #d5d1ff;
+    }
+    kbd {
+      display: inline-block;
+      margin: 0 3px 3px 0;
+      padding: 0.1em 0.5em;
+      font: 800 0.9em system-ui;
+      color: #fff;
+      background: #494179;
+      border-radius: 6px;
+      box-shadow: 0 2px #100d26;
+    }
+    #round {
+      margin-left: auto;
+    }
+    #scores div {
+      display: flex;
+      justify-content: space-between;
+      gap: 1.2em;
+      font-variant-numeric: tabular-nums;
+      border: 2px solid transparent;
+    }
+    #scores .me {
+      border-color: currentColor;
+    }
+    #feed[hidden],
+    #help[hidden] {
+      display: none;
+    }
+    #hint {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.3em 0;
+      padding: 0;
+      background: none;
+      color: #fff;
+      text-shadow: 0 1px 3px #1d2c55;
+      font-size: 1em;
+    }
+    #hint div {
+      margin: 0 0.7em;
+      max-width: 24em;
+      overflow: hidden;
+      white-space: nowrap;
+      transition: opacity 0.6s;
+    }
+    /* Fade first, then give up the space so the last hint stays centred. */
+    #hint.faded div:not(.more) {
+      opacity: 0;
+      max-width: 0;
+      max-height: 0;
+      margin: 0;
+      transition:
+        opacity 0.6s,
+        max-width 0s 0.6s,
+        max-height 0s 0.6s,
+        margin 0s 0.6s;
+    }
+    #hint.faded .more {
+      opacity: 0.75;
+    }
+    #help {
+      position: absolute;
+      top: calc(3% + 3.4em);
+      right: 3%;
+      padding: 0.9em 1.1em;
+      background: #171937e8;
+      border-radius: 14px;
+    }
+    .keys {
+      display: grid;
+      gap: 0.4em;
+      text-align: left;
+      font-weight: 500;
+    }
+    .keys div {
+      display: grid;
+      grid-template-columns: 10em auto;
+      align-items: center;
+    }
+    .keys kbd {
+      justify-self: start;
+    }
+    section .keys {
+      margin-top: 1.1em;
+    }
+    .keys + button {
+      margin-top: 1.2em;
+    }
+    @media (max-width: 650px) {
+      #scores {
+        top: calc(3% + 3em);
+      }
+    }
+    #champion {
+      display: none;
+      position: absolute;
+      top: 7vh;
+      width: 100%;
+      text-align: center;
+      font: 1000 italic clamp(36px, 9vh, 92px) system-ui;
+      letter-spacing: -0.04em;
+      text-transform: uppercase;
+      -webkit-text-stroke: 0.14em #201c49;
+      paint-order: stroke fill;
+      animation: champion 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+    }
+    @keyframes champion {
+      from {
+        transform: scale(0.3);
+        opacity: 0;
+      }
+    }
+    body.victory #champion {
+      display: block;
+    }
+    body:is(.victory, .honours)
+      :is(header, #scores, #labels, #feed, #help, footer) {
+      visibility: hidden;
+    }
+    @media (max-width: 650px) {
+      body.honours #modal {
+        align-items: end;
+        padding-bottom: 2vh;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #champion {
+        animation: none;
+      }
+    }
+  </style>
+  <header>
+    <div id="clock"></div>
+    <div id="round"></div>
+  </header>
+  <div
+    id="aim"
+    hidden
+    aria-hidden="true"
+    style="
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 8px;
+      height: 8px;
+      background: white;
+      border: 2px solid #282253;
+      border-radius: 50%;
+      pointer-events: none;
+    "
+  ></div>
+  <div id="scores"></div>
+  <div id="labels"></div>
+  <div id="feed"></div>
+  <footer id="hint"></footer>
+  <div id="help" class="keys" hidden></div>
+  <div id="champion"></div>
+  <div id="modal"><section>Memuat arena…</section></div>
+  <script>
+    window.onerror = (m) => (document.querySelector("section").textContent = m);
+    window.onunhandledrejection = (e) =>
+      (document.querySelector("section").textContent = e.reason);
+  </script>
+  <script>
+    /*BUNDLE*/
+  </script>
+</html>

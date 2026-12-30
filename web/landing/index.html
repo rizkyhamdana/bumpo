@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Bumpo, game rebutan mahkota di browser</title>
+    <meta
+      name="description"
+      content="Empat teman berebut satu mahkota selama 60 detik. Game 3D buatan Rizky Hamdana dengan Rust, Three.js, dan Blender. Langsung main di browser."
+    />
+    <meta name="theme-color" content="#589ae9" />
+    <link rel="canonical" href="https://bumpo.rizkyhamdana.my.id/" />
+    <link rel="icon" type="image/png" href="media/icon.png" />
+    <link rel="apple-touch-icon" href="media/icon-180.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://bumpo.rizkyhamdana.my.id/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta property="og:title" content="Bumpo" />
+    <meta
+      property="og:description"
+      content="Empat teman berebut satu mahkota selama 60 detik."
+    />
+    <meta
+      property="og:image"
+      content="https://bumpo.rizkyhamdana.my.id/media/og.jpg"
+    />
+    <link rel="preload" as="image" href="media/hero.webp" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Langsung ke isi</a>
+    <header class="bar">
+      <a class="logo" href="#main">Bumpo</a>
+      <nav aria-label="Halaman">
+        <a href="#main-game">Permainan</a>
+        <a href="#karakter">Karakter</a>
+        <a href="#pembuatan">Pembuatan</a>
+      </nav>
+      <a class="play small" href="game.html">Coba game</a>
+    </header>
+
+    <main id="main">
+      <section class="hero">
+        <div class="pitch">
+          <h1>Satu mahkota, empat teman, nol belas kasihan.</h1>
+          <p>
+            Bumpo adalah game rebutan mahkota 3D yang jalan langsung di browser.
+            Tampar, angkat, lempar, dan pegang mahkotanya paling lama dalam 60
+            detik.
+          </p>
+          <a class="play" href="game.html">Coba game</a>
+          <p class="need">
+            Gratis, tanpa instal. Butuh keyboard, jadi buka di laptop atau PC.
+          </p>
+        </div>
+        <img
+          class="fight"
+          src="media/hero.webp"
+          width="1726"
+          height="1100"
+          alt="Mimi kabur memakai mahkota, Boba mengangkat Bumpo di atas kepala, dan Piko mengayunkan tamparan."
+        />
+      </section>
+
+      <section class="show" id="main-game">
+        <div class="clip">
+          <video
+            poster="media/gameplay.jpg"
+            width="960"
+            height="540"
+            muted
+            loop
+            playsinline
+            preload="none"
+            aria-label="Rekaman permainan Bumpo tanpa suara"
+          >
+            <source src="media/gameplay.mp4" type="video/mp4" />
+          </video>
+          <button type="button" class="toggle">Putar rekaman</button>
+        </div>
+        <div class="rules">
+          <h2>Yang memegang mahkota jadi sasaran semua orang</h2>
+          <p>
+            Poin bertambah selama mahkota ada di kepalamu, dan pilar cahaya emas
+            memberi tahu semua lawan di mana kamu berada. Kalau tertampar atau
+            terangkat, mahkotanya lepas.
+          </p>
+          <p>
+            Lawannya satu sampai tiga bot yang bisa dendam: kalau dijahili,
+            mereka balas. Mode online untuk 2 sampai 4 orang sudah jalan di
+            server lokal dan belum dibuka untuk umum.
+          </p>
+        </div>
+      </section>
+
+      <section class="cast" id="karakter">
+        <h2>Kenalan dengan pemainnya</h2>
+        <ul>
+          <li style="--c: #a86200">
+            <img
+              src="media/bumpo.webp"
+              width="377"
+              height="560"
+              alt=""
+              loading="lazy"
+            />
+            <h3>Bumpo</h3>
+            <p>Selalu ingin terlihat profesional. Selalu gagal.</p>
+          </li>
+          <li style="--c: #c2255c">
+            <img
+              src="media/mimi.webp"
+              width="365"
+              height="560"
+              alt=""
+              loading="lazy"
+            />
+            <h3>Mimi</h3>
+            <p>Bilang “ayo!” duluan. Mikirnya belakangan.</p>
+          </li>
+          <li style="--c: #2b5bd0">
+            <img
+              src="media/boba.webp"
+              width="558"
+              height="560"
+              alt=""
+              loading="lazy"
+            />
+            <h3>Boba</h3>
+            <p>Paling kalem. Sampai mahkotanya diambil.</p>
+          </li>
+          <li style="--c: #0a7a5e">
+            <img
+              src="media/piko.webp"
+              width="350"
+              height="560"
+              alt=""
+              loading="lazy"
+            />
+            <h3>Piko</h3>
+            <p>Daun di kepalanya asli. Jangan dicabut.</p>
+          </li>
+        </ul>
+        <p class="fair">
+          Bedanya cuma gaya. Semua karakter sama cepat dan sama kuat.
+        </p>
+      </section>
+
+      <section class="arena">
+        <div class="arena-text">
+          <h2>Arenanya tidak pernah sama</h2>
+          <p>
+            Letak jebakan, bukit, dan benda diacak setiap mulai pertandingan.
+            Tidak ada jebakan yang muncul tepat di titik mulai pemain, jadi
+            kalau jatuh, itu salahmu.
+          </p>
+          <dl>
+            <div>
+              <dt>Lantai jeblos</dt>
+              <dd>Retak sebentar setelah diinjak, lalu ambruk.</dd>
+            </div>
+            <div>
+              <dt>Bola gelinding</dt>
+              <dd>Melintas di tepi arena, jalurnya ditandai dulu.</dd>
+            </div>
+            <div>
+              <dt>Tombol tinju</dt>
+              <dd>Injak, dan dua sarung tinju menyapu jalur tengah.</dd>
+            </div>
+            <div>
+              <dt>Palu, kipas, trampolin</dt>
+              <dd>Bikin terpental, sengaja atau tidak.</dd>
+            </div>
+          </dl>
+        </div>
+        <div class="maps">
+          <img
+            src="media/arena-0.webp"
+            width="1200"
+            height="673"
+            loading="lazy"
+            alt="Tata letak arena pertama dari atas."
+          />
+          <img
+            src="media/arena-1.webp"
+            width="1200"
+            height="673"
+            loading="lazy"
+            alt="Tata letak arena kedua, bukit pindah ke belakang."
+          />
+          <img
+            src="media/arena-3.webp"
+            width="1200"
+            height="673"
+            loading="lazy"
+            alt="Tata letak arena ketiga dengan jebakan di sisi kanan."
+          />
+        </div>
+      </section>
+
+      <section class="made" id="pembuatan">
+        <h2>Cara dibuatnya</h2>
+        <div class="story">
+          <p>
+            Aturan mainnya ditulis sekali dalam Rust: gerak, tabrakan, skor,
+            jebakan, dan bot. Kode itu dikompilasi ke WebAssembly untuk mode
+            solo, dan dipakai langsung oleh server untuk mode online. Dalam tes
+            dua pemain selama satu ronde penuh, 1.800 kiriman data ke kedua
+            layar sama persis.
+          </p>
+          <p>
+            Karakter, mahkota, podium, lantai jeblos, dan bola gelinding
+            dimodelkan di Blender. Setelah karakternya terasa berat, jumlah
+            segitiganya dipangkas dari 121 ribu menjadi 40 ribu tanpa beda yang
+            kelihatan.
+          </p>
+        </div>
+        <table>
+          <caption>
+            Bahan pembuatnya
+          </caption>
+          <tbody>
+            <tr>
+              <th scope="row">Rust</th>
+              <td>Simulasi 60 kali per detik, bot, dan server online</td>
+            </tr>
+            <tr>
+              <th scope="row">Three.js</th>
+              <td>Gambar 3D, tiga pilihan kamera, dan animasi</td>
+            </tr>
+            <tr>
+              <th scope="row">Blender</th>
+              <td>Model, rangka, dan gerakan karakter</td>
+            </tr>
+            <tr>
+              <th scope="row">Web Audio</th>
+              <td>Musik dan efek suara, semuanya dibuat lewat kode</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="last">
+        <img
+          src="media/podium.webp"
+          width="1500"
+          height="887"
+          loading="lazy"
+          alt="Mimi melompat di podium juara satu sambil memakai mahkota, Piko dan Bumpo di sampingnya, Boba di lantai."
+        />
+        <div>
+          <h2>Giliranmu naik podium</h2>
+          <a class="play" href="game.html">Coba game</a>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>
+        Dibuat oleh
+        <a href="https://rizkyhamdana.my.id">Rizky Hamdana</a>, 2026.
+      </p>
+    </footer>
+    <script src="page.js"></script>
+  </body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "private": true,
+  "scripts": {
+    "build": "cd .. && node web/build.mjs",
+    "test": "cd .. && node --test web/brawl.test.mjs web/cast.test.mjs web/music.test.mjs web/sound.test.mjs"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.10",
+    "prettier": "3.6.2"
+  }
+}
