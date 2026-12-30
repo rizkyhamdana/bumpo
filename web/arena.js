@@ -282,7 +282,8 @@ async function boot() {
   } catch {}
   function mood() {
     if (!music) return null;
-    if (state === "play") return game.end - game.time <= 600 ? "rush" : "play";
+    if (state === "play")
+      return game.end - game.time <= game.finale ? "rush" : "play";
     return ["guide", "menu", "online", "connecting", "lobby"].includes(state)
       ? "menu"
       : null;
@@ -550,7 +551,7 @@ async function boot() {
       "Cara main",
       `<ol class="steps">
         <li><b>Rebut mahkotanya</b>Sentuh mahkota di tengah arena.<span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> gerak</span></li>
-        <li><b>Jangan sampai lepas</b>Yang memegang paling lama dalam 60 detik menang.<span><kbd>Shift</kbd> lari <kbd>Spasi</kbd> lompat</span></li>
+        <li><b>Jangan sampai lepas</b>Yang memegang paling lama menang. 10 detik terakhir dihitung dua kali.<span><kbd>Shift</kbd> lari <kbd>Spasi</kbd> lompat</span></li>
         <li><b>Jahili yang pegang</b>Tampar, atau angkat lalu lempar keluar arena. Kalau kamu yang diangkat, tekan Spasi terus.<span><kbd>Klik kiri</kbd> tampar <kbd>Tahan E</kbd> angkat, lepas untuk lempar</span></li>
         <li><b>Ambil gelembung</b>Isinya tinju pegas, kulit pisang, atau sepatu roket.<span><kbd>Q</kbd> pakai</span></li>
       </ol>
@@ -632,7 +633,7 @@ async function boot() {
     ]);
   }
   const rank = () => game.players.slice().sort((a, b) => b.score - a.score);
-  const seconds = (p) => (p.score / 60).toFixed(2) + " s";
+  const seconds = (p) => (p.score / 60).toFixed(2); // Points: one a second, two in the finale.
   // The winner celebrates first. Any key, a click or the clock brings the scores.
   let cheer = null;
   const honours = ["victory", "result", "onlineResult"];
@@ -1038,7 +1039,8 @@ async function boot() {
       ? "REPLAY ×0.5"
       : "<kbd>V</kbd>" + views[view];
     $("#clock").textContent = Math.ceil((game.end - time) / 60) + "s";
-    $("#clock").style.color = game.end - time <= 600 ? "#ff9368" : "white";
+    const finale = game.end - time < game.finale && time < game.end;
+    $("#clock").classList.toggle("double", finale);
     if (!frame && $("#scores").dataset.tick !== String(time)) {
       $("#scores").dataset.tick = time;
       $("#scores").innerHTML = rank()
@@ -1064,6 +1066,8 @@ async function boot() {
     } else if (game.roller?.warning) news = "BOLA! Keluar dari jalur oranye";
     else if (game.punch > 255)
       news = "TINJU! Lompat atau keluar dari jalur merah";
+    else if (finale && game.end - time > game.finale - 110)
+      news = "POIN GANDA! Mahkota dihitung dua kali";
     else if (event && time - event[0] < 90) news = event[1];
     else if (time < 180) news = "Rebut mahkota di tengah arena!";
     else if (time < 420) news = "Ambil gelembung untuk dapat power-up";

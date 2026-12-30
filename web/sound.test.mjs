@@ -126,6 +126,13 @@ for (const ticks of [1, 2]) {
   step(undefined, 0);
   assert.deepEqual(step(undefined, ticks), []);
   assert.deepEqual(step(undefined, ticks), ["tick"]);
+  // Announced once, on the first snapshot past the mark.
+  game.finale = 480;
+  game.time = game.end - 480 - ticks;
+  step(undefined, 0);
+  step(undefined, ticks);
+  assert(step(undefined, ticks).includes("double"));
+  assert(!step(undefined, ticks).includes("double"));
   a.score = 5;
   assert.deepEqual(
     step(() => (game.done = true), ticks),

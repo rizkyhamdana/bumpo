@@ -69,6 +69,8 @@ export function cueReader() {
     if (now.punch > old.punch) add("button", null, true);
     if (old.punch > 255 && now.punch <= 255) add("glove", null, true);
     const left = Math.ceil((game.end - now.time) / 60);
+    const start = game.end - (game.finale ?? 0);
+    if (old.time <= start && now.time > start) add("double", null, true);
     if (game.done) {
       const best = Math.max(...rows.map((p) => p.score));
       add(rows[me].score === best ? "win" : "lose", null, true);
@@ -207,6 +209,12 @@ export const recipes = {
     noise(170, 120, 0.8, 0.95, 1.6, 0, 0.2),
     tone("sine", 58, 72, 0.95, 0.5, 0, 9),
   ],
+  double: [
+    ...tune("square", [523, 659, 784, 1047], 0.075, 0.16, 0.13),
+    ...tune("triangle", [1047, 1568], 0.12, 0.3, 0.36).map(
+      (part) => (audio, out, t, pitch) => part(audio, out, t + 0.3, pitch),
+    ),
+  ],
   tick: [tone("square", 1150, 1050, 0.05, 0.3)],
   win: [
     ...tune("triangle", [523, 659, 784, 1047, 784, 1047], 0.13, 0.32, 0.26),
@@ -244,7 +252,14 @@ export function speaker(audio) {
     gain.gain.value = level;
     side.pan.value = pan;
     gain.connect(side).connect(mix);
-    const musical = ["crown", "stolen", "win", "lose", "tick"].includes(name);
+    const musical = [
+      "crown",
+      "stolen",
+      "win",
+      "lose",
+      "tick",
+      "double",
+    ].includes(name);
     const pitch = musical ? 1 : 0.92 + Math.random() * 0.16;
     for (const part of recipes[name]) part(audio, gain, t, pitch, hiss);
   };

@@ -13,6 +13,8 @@ pub const CAST: [&str; 4] = ["Bumpo", "Mimi", "Boba", "Piko"];
 // Presses needed to break free, and the ticks a carrier needs before throwing.
 // Loose things to lift and throw. The crown comes right after them.
 const PROPS: usize = 1;
+// The last ten seconds: the floor shrinks and the crown pays double.
+const FINALE: u32 = 600;
 pub const KICKS: u32 = 4;
 const SWING: u32 = 24;
 #[derive(Clone, Copy, Serialize, Deserialize, Default)]
@@ -257,7 +259,7 @@ impl Game {
         }
     }
     fn radius(&self) -> f32 {
-        10. - 600u32.saturating_sub(self.end - self.time) as f32 / 200.
+        10. - FINALE.saturating_sub(self.end - self.time) as f32 / 200.
     }
     fn release(&mut self, i: usize, launch: bool) {
         let Some(j) = self.b[i].held.take() else {
@@ -420,7 +422,7 @@ impl Game {
                 p.pos.distance(self.b[j].pos),
                 p.anger.get(j).copied().unwrap_or(0.),
                 carrier == Some(j),
-                self.end - self.time < 480,
+                self.end - self.time < FINALE,
             );
             if score > best {
                 best = score;
@@ -836,7 +838,7 @@ impl Game {
                 q.pos = p.pos;
                 if j == c {
                     q.y = p.y + 1.65;
-                    self.b[i].score += 1
+                    self.b[i].score += if self.end - self.time < FINALE { 2 } else { 1 }
                 } else if j < self.n {
                     // Match the local Hoist curve in bumpo_v006, scaled into arena units.
                     q.dir = p.dir;
@@ -914,7 +916,7 @@ impl Game {
             .zip(self.lids)
             .map(|(&lid, t)| json!({"x":lid.x,"z":lid.y,"t":t}))
             .collect();
-        json!({"powers":self.powers_json(),"kicks":KICKS,"lids":lids,"roller":roller,"hill":self.map.hills(),"punch":self.punch,"glove":self.glove(),"button":xy(self.map.button),"rows":rows,"time":self.time,"end":self.end,"event":self.event,"highlight":self.highlight,"impact":self.impact,"angle":self.angle(),"wind":self.wind(),"radius":self.radius(),"pad":xy(self.map.pad),"pivot":xy(self.map.pivot),"fan":xy(self.map.fan)})
+        json!({"finale":FINALE,"powers":self.powers_json(),"kicks":KICKS,"lids":lids,"roller":roller,"hill":self.map.hills(),"punch":self.punch,"glove":self.glove(),"button":xy(self.map.button),"rows":rows,"time":self.time,"end":self.end,"event":self.event,"highlight":self.highlight,"impact":self.impact,"angle":self.angle(),"wind":self.wind(),"radius":self.radius(),"pad":xy(self.map.pad),"pivot":xy(self.map.pivot),"fan":xy(self.map.fan)})
     }
 }
 impl Body {
@@ -1068,6 +1070,19 @@ mod tests {
                 g.tick(&[]);
                 assert!(g.b[0].y >= 0. && g.b[0].out == 0);
             }
+        }
+    }
+    #[test]
+    fn crown_pays_double_in_the_finale() {
+        let mut g = Game::room(&[0, 1], 0);
+        for (left, gain) in [(FINALE + 5, 1), (FINALE, 2), (1, 2)] {
+            g.time = g.end - left;
+            g.b[0] = Body::at(vec2(0., -1.));
+            g.b[1] = Body::at(vec2(-5., -5.));
+            g.b[3] = Body::at(vec2(0., -1.));
+            g.b[3].owner = Some(0);
+            g.tick(&[]);
+            assert_eq!(g.b[0].score, gain, "{left} ticks left");
         }
     }
     #[test]

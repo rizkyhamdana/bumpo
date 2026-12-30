@@ -1,6 +1,6 @@
 # Bumpo
 
-Game rebutan mahkota 3D di browser. Empat karakter saling tampar, angkat, dan lempar selama 60 detik. Yang memegang mahkota paling lama menang.
+Game rebutan mahkota 3D di browser. Empat karakter saling tampar, angkat, dan lempar selama 60 detik. Yang memegang mahkota paling lama menang, dan 10 detik terakhir dihitung dua kali.
 
 **[Coba game](https://bumpo.rizkyhamdana.my.id)** · butuh keyboard, tanpa instal
 

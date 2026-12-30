@@ -27,7 +27,7 @@ for (let round = 1; round < cast.length; round++) {
     for (const p of game.players) assert.ok(Number.isFinite(p.x));
   }
   const total = game.players.reduce((s, p) => s + p.score, 0);
-  assert.ok(total > 0 && total <= game.end);
+  assert.ok(total > 0 && total <= game.end + game.finale);
   assert.equal(game.history.length, game.end);
 
   console.log(round + 1, game.time, total);
