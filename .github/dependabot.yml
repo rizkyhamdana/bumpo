@@ -1,13 +1,15 @@
 version: 2
 updates:
+  # The limit of zero leaves only security updates. New versions of the
+  # renderer or the maths library can change how the game looks and plays.
   - package-ecosystem: npm
     directories: [/web, /cloud]
     schedule: { interval: monthly }
-    groups: { npm: { patterns: ["*"] } }
+    open-pull-requests-limit: 0
   - package-ecosystem: cargo
     directories: [/arena, /server]
     schedule: { interval: monthly }
-    groups: { cargo: { patterns: ["*"] } }
+    open-pull-requests-limit: 0
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }
