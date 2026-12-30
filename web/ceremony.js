@@ -10,6 +10,13 @@ const MARKS = [
 export const CHEER = 4.2;
 const ease = (t) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3;
 
+// Last place takes it badly, half turned away from the party.
+function lastPlace({ x, y, z }) {
+  const row = [x, y, z, 0, 0.35, 0.94, 0, 0, 0, 0, -1, "sad", 0, null, 0, 0];
+  row.base = y;
+  return row;
+}
+
 // Snapshot-shaped rows, so the podium reuses the arena's own animation.
 // `ranks` lists players from first to last and `tied` how many share first.
 export function podiumRows(ranks, tied, t) {
@@ -17,6 +24,10 @@ export function podiumRows(ranks, tied, t) {
   ranks.forEach((id, rank) => {
     const mark = MARKS[rank],
       first = rank < tied;
+    if (!first && rank === ranks.length - 1) {
+      rows[id] = lastPlace(mark);
+      return;
+    }
     const beat = t * (first ? 1.9 : 1.3) + rank * 0.37;
     const hop = Math.abs(Math.sin(Math.PI * beat)) * (first ? 0.42 : 0.1);
     // Every third jump of a winner is a full turn.
@@ -48,6 +59,22 @@ export async function buildCeremony(data, scene) {
     if (o.isMesh) o.castShadow = o.receiveShadow = true;
   });
   scene.add(podium);
+  const tears = [0, 1, 2, 3].map(() => {
+    const drop = new T.Mesh(
+      new T.SphereGeometry(0.05, 12, 8),
+      new T.MeshStandardMaterial({
+        color: 0x6fd0ff,
+        emissive: 0x2a7fb0,
+        roughness: 0.15,
+      }),
+    );
+    drop.visible = false;
+    scene.add(drop);
+    return drop;
+  });
+  const eye = new T.Vector3(),
+    face = new T.Quaternion(),
+    slide = new T.Vector3();
   const count = 220;
   const paper = new T.InstancedMesh(
     new T.PlaneGeometry(0.13, 0.2),
@@ -69,10 +96,26 @@ export async function buildCeremony(data, scene) {
   return {
     hide() {
       podium.visible = paper.visible = false;
+      for (const drop of tears) drop.visible = false;
     },
     // `aside` slides the group out from under the score panel.
-    show(camera, t, aside) {
+    show(camera, t, aside, loser) {
       podium.visible = paper.visible = true;
+      tears.forEach((drop, i) => {
+        const life = (t * 0.7 + i * 0.27) % 1;
+        drop.visible = !!loser && t > 0.6;
+        if (!drop.visible) return;
+        const side = i % 2 ? 1 : -1;
+        loser.getObjectByName(side > 0 ? "EyeL" : "EyeR").getWorldPosition(eye);
+        loser.getObjectByName("Head").getWorldQuaternion(face);
+        // Down the cheek first, then off the round belly.
+        slide
+          .set(side * 0.03, -0.1 - 0.42 * life ** 1.6, 0.06 + 0.2 * life)
+          .applyQuaternion(face);
+        drop.position.copy(eye).add(slide);
+        const size = Math.min(1, life * 6) * (life > 0.9 ? 10 * (1 - life) : 1);
+        drop.scale.set(0.75 * size, 1.15 * size, 0.75 * size);
+      });
       for (let i = 0; i < count; i++) {
         // Two cannons first, then a steady drift from above.
         const burst = i < count / 2;

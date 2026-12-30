@@ -130,6 +130,10 @@ export function animator(model, animations) {
     const phase = t + id * 7;
     const time = run ? (phase % 27) / 60 : (phase % 144) / 72;
     for (const track of clips.get(run ? "Run" : "Idle")) track.apply(time);
+    if (move === "sad") {
+      for (const track of clips.get("Sad")) track.apply((t % 120) / 60);
+      return;
+    }
     const prefix = data[22] ? "Prop" : "";
     const clip = {
       slap: "Slap",

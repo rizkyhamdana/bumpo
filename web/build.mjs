@@ -15,7 +15,7 @@ const { outputFiles } = await build({
   minify: true,
 });
 const files = {
-  GLB_DATA: "assets/characters/bumpo/bumpo_v007.glb",
+  GLB_DATA: "assets/characters/bumpo/bumpo_v008.glb",
   SKY_DATA: "assets/sky/SkyPunch.glb",
   CROWN_DATA: "assets/props/Crown.glb",
   PODIUM_DATA: "assets/props/Podium.glb",

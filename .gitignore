@@ -19,7 +19,7 @@
 /assets/characters/*
 !/assets/characters/bumpo/
 /assets/characters/bumpo/*
-!/assets/characters/bumpo/bumpo_v007.glb
+!/assets/characters/bumpo/bumpo_v008.glb
 /cloud/*
 !/cloud/package*.json
 !/cloud/room.test.mjs

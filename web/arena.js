@@ -873,7 +873,9 @@ async function boot() {
       cam = follow;
       panelShift +=
         (Number(state !== "victory") - panelShift) * Math.min(1, delta * 4);
-      ceremony.show(follow, cheering, panelShift);
+      const last = cheer.ranks.length - 1;
+      const sulking = last >= cheer.tied && actors[cheer.ranks[last]];
+      ceremony.show(follow, cheering, panelShift, sulking && sulking.model);
     } else if (posing) {
       cam = follow;
       follow.position.set(-0.55, 1.85, 6.75);

@@ -90,6 +90,7 @@ export function rig(model) {
     const clock = t + id * 51;
     const shock = !!points || stun > 0;
     const effort = move === "lift" || move === "slap";
+    const sad = move === "sad";
     const running = Math.hypot(vx, vz) > 1;
     const blink = Math.max(0, 1 - Math.abs((clock % 179) - 45) / 5);
     const breath = Math.sin(clock * 0.125);
@@ -99,7 +100,8 @@ export function rig(model) {
     ]) {
       const eye = bones["Eye" + suffix],
         brow = bones["Brow" + suffix];
-      eye.scale.y = (1 - blink * 0.94) * (shock ? 1.24 : effort ? 0.72 : 1);
+      eye.scale.y =
+        (1 - blink * 0.94) * (shock ? 1.24 : effort ? 0.72 : sad ? 0.8 : 1);
       eye.scale.x = shock ? 1.14 : 1;
       eye.position.x += 0.018 * Math.sin(clock * 0.054);
       brow.position.y += shock
@@ -111,7 +113,13 @@ export function rig(model) {
             : 0.022 * breath;
       brow.rotateZ(
         sign *
-          (effort ? 0.33 : shock ? -0.38 : crowned ? -0.14 : 0.05 * breath),
+          (effort
+            ? 0.33
+            : shock || sad
+              ? -0.38
+              : crowned
+                ? -0.14
+                : 0.05 * breath),
       );
     }
     const mouth = bones.Mouth;
@@ -126,6 +134,11 @@ export function rig(model) {
             ? 1 + 0.23 * breath
             : 1 + 0.075 * breath;
     mouth.position.z += 0.018;
+    if (sad) {
+      // The same smile, upside down, with a wobble on every sob.
+      mouth.rotateZ(Math.PI);
+      mouth.scale.set(0.9, 0.62 + 0.1 * Math.max(0, Math.sin(t / 6.4)), 1);
+    }
     if (!shock) {
       bones.Helmet.rotation.z +=
         0.048 * Math.sin(clock * 0.31) * (running ? 1 : 0.28);

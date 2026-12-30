@@ -4,8 +4,9 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { PerspectiveCamera, Vector3 } from "three";
 import { armsOnly, wardrobe, animator, cast } from "./cast.mjs";
 import { positionCamera } from "./camera.mjs";
+import { podiumRows } from "./ceremony.js";
 import { rig } from "./ragdoll.mjs";
-const asset = readFileSync("assets/characters/bumpo/bumpo_v007.glb");
+const asset = readFileSync("assets/characters/bumpo/bumpo_v008.glb");
 const { scene, animations } = await new GLTFLoader().parseAsync(
   asset.buffer.slice(asset.byteOffset, asset.byteOffset + asset.byteLength),
   "",
@@ -56,6 +57,13 @@ scene.traverse((o) => {
   if (o.isMesh) budget += o.geometry.index.count / 3;
 });
 assert(budget < 45000, "character has " + budget + " triangles");
+// Only a clear last place sulks, arms down and head low.
+const stand = pos("Head").y;
+const [winner, , loser] = podiumRows([0, 1, 2], 1, 1);
+assert.deepEqual([winner[11], loser[11]], ["lift", "sad"]);
+assert(!podiumRows([0, 1], 2, 1).some((row) => row[11] === "sad"));
+assert(sample("sad", 30).y < 1);
+assert(pos("Head").y < stand);
 // First person shows only the arms and restores the full model afterwards.
 const drawn = () => {
   let triangles = 0;
