@@ -1,15 +1,30 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Bumpo, game rebutan mahkota di browser</title>
+    <title>Bumpo, a crown-grabbing party game in your browser</title>
     <meta
       name="description"
-      content="Empat teman berebut satu mahkota selama 60 detik. Game 3D buatan Rizky Hamdana dengan Rust, Three.js, dan Blender. Langsung main di browser."
+      content="Four friends fight over one crown for 60 seconds. A 3D game by Rizky Hamdana, made with Rust, Three.js and Blender. Play it right in your browser."
     />
     <meta name="theme-color" content="#589ae9" />
     <link rel="canonical" href="https://bumpo.rizkyhamdana.my.id/" />
+    <link
+      rel="alternate"
+      hreflang="en"
+      href="https://bumpo.rizkyhamdana.my.id/"
+    />
+    <link
+      rel="alternate"
+      hreflang="id"
+      href="https://bumpo.rizkyhamdana.my.id/id.html"
+    />
+    <link
+      rel="alternate"
+      hreflang="x-default"
+      href="https://bumpo.rizkyhamdana.my.id/"
+    />
     <link rel="icon" type="image/png" href="media/icon.png" />
     <link rel="apple-touch-icon" href="media/icon-180.png" />
     <meta property="og:type" content="website" />
@@ -18,7 +33,7 @@
     <meta property="og:title" content="Bumpo" />
     <meta
       property="og:description"
-      content="Empat teman berebut satu mahkota selama 60 detik."
+      content="Four friends fight over one crown for 60 seconds."
     />
     <meta
       property="og:image"
@@ -34,31 +49,36 @@
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
-    <a class="skip" href="#main">Langsung ke isi</a>
+    <a class="skip" href="#main">Skip to content</a>
     <main id="main">
       <section class="hero">
         <header class="bar">
           <a class="logo" href="./">Bumpo</a>
-          <nav aria-label="Halaman">
-            <a href="#karakter">Karakter</a>
+          <nav aria-label="Page">
+            <a href="#characters">Characters</a>
             <a href="#arena">Arena</a>
-            <a href="#power-up">Power-up</a>
-            <a href="#pembuatan">Pembuatan</a>
+            <a href="#power-ups">Power-ups</a>
+            <a href="#making">Making of</a>
             <a class="keep" href="https://github.com/rizkyhamdana/bumpo"
               >GitHub</a
             >
+            <!--switch--><a class="keep" href="id.html" lang="id" hreflang="id"
+              >Indonesia</a
+            ><!--/switch-->
           </nav>
         </header>
         <div class="pitch">
-          <h1>Satu mahkota, empat teman, <br />nol belas kasihan</h1>
+          <h1>One crown, four friends, <br />zero mercy</h1>
           <p>
-            Tampar, angkat, lempar, lalu pegang mahkotanya paling lama dalam 60
-            detik.
+            Slap, lift and throw your way to the crown, then hold it longer than
+            anyone else in 60 seconds.
           </p>
-          <a class="play" href="game.html">Coba game</a>
+          <a class="play" href="game.html">Play the game</a>
           <div class="phone">
-            <p>Gamenya butuh keyboard. Kirim link ini ke laptop atau PC-mu.</p>
-            <button type="button" class="play send">Kirim link</button>
+            <p>
+              This game needs a keyboard. Send the link to your laptop or PC.
+            </p>
+            <button type="button" class="play send">Send link</button>
           </div>
         </div>
         <picture class="scene">
@@ -73,7 +93,7 @@
             width="2640"
             height="1200"
             fetchpriority="high"
-            alt="Arena karnaval di atas awan. Mimi kabur memakai mahkota, Boba mengangkat Bumpo, dan Piko mengayunkan tamparan."
+            alt="A carnival arena above the clouds. Mimi runs off wearing the crown, Boba lifts Bumpo, and Piko swings a slap."
           />
         </picture>
       </section>
@@ -89,37 +109,37 @@
               loop
               playsinline
               preload="none"
-              aria-label="Rekaman permainan Bumpo tanpa suara"
+              aria-label="Silent clip of a Bumpo match"
             >
               <source src="media/gameplay.mp4" type="video/mp4" />
             </video>
-            <button type="button" class="toggle">Putar rekaman</button>
+            <button type="button" class="toggle">Play clip</button>
           </div>
           <div class="rules">
-            <h2>Pegang mahkotanya, jadi sasaran semua orang</h2>
+            <h2>Hold the crown and everyone comes for you</h2>
             <div>
               <p>
-                Poin bertambah selama mahkota ada di kepalamu, dan jadi dua kali
-                lipat di 10 detik terakhir. Pilar cahaya emas memberi tahu semua
-                lawan di mana kamu berada, dan sekali tampar saja mahkotanya
-                lepas. Kalau diangkat, meronta saja sampai lepas.
+                You score for as long as the crown is on your head, and twice as
+                fast in the last 10 seconds. A golden beam shows everyone where
+                you are, and a single slap knocks the crown off. If someone
+                lifts you, kick until you break free.
               </p>
               <p>
-                Lawan sampai tiga bot yang bisa dendam, atau buat room dan
-                bagikan kodenya ke teman. Butuh keyboard, jadi buka di laptop
-                atau PC.
+                Take on up to three bots that hold grudges, or create a room and
+                share the code with friends. You need a keyboard, so open it on
+                a laptop or PC.
               </p>
             </div>
           </div>
         </div>
       </section>
 
-      <section class="cast" id="karakter">
-        <h2>Pilih jagoanmu</h2>
+      <section class="cast" id="characters">
+        <h2>Pick your fighter</h2>
         <ul>
           <li style="--c: #ffc64a">
             <h3>Bumpo</h3>
-            <p>Selalu ingin terlihat profesional. Selalu gagal.</p>
+            <p>Always trying to look professional. Always failing.</p>
             <img
               src="media/bumpo.webp"
               width="377"
@@ -130,7 +150,7 @@
           </li>
           <li style="--c: #ff93b4">
             <h3>Mimi</h3>
-            <p>Bilang “ayo!” duluan. Mikirnya belakangan.</p>
+            <p>First to say “let’s go!” Last to think about it.</p>
             <img
               src="media/mimi.webp"
               width="365"
@@ -141,7 +161,7 @@
           </li>
           <li style="--c: #8db0ff">
             <h3>Boba</h3>
-            <p>Paling kalem. Sampai mahkotanya diambil.</p>
+            <p>The calm one. Until you take the crown.</p>
             <img
               src="media/boba.webp"
               width="558"
@@ -152,7 +172,7 @@
           </li>
           <li style="--c: #62d8b2">
             <h3>Piko</h3>
-            <p>Daun di kepalanya asli. Jangan dicabut.</p>
+            <p>The leaves are real. Please don’t pull them.</p>
             <img
               src="media/piko.webp"
               width="350"
@@ -162,24 +182,26 @@
             />
           </li>
         </ul>
-        <p class="fair">Semua sama cepat dan sama kuat. Bedanya cuma gaya.</p>
+        <p class="fair">
+          Same speed, same strength. The only difference is style.
+        </p>
       </section>
 
       <section class="arena" id="arena">
         <div class="inner">
           <div class="shuffle">
             <div>
-              <h2>Arenanya diacak tiap ronde</h2>
+              <h2>A new arena every match</h2>
               <p>
-                Jebakan, bukit, dan benda selalu pindah tempat, jadi tidak ada
-                yang bisa dihafal. Coba acak sendiri.
+                Traps, hills and props keep moving, so there is nothing to
+                memorise. Shuffle it yourself.
               </p>
-              <button type="button" class="play">Acak arena</button>
+              <button type="button" class="play">Shuffle the arena</button>
             </div>
             <div
               class="map"
               role="img"
-              aria-label="Lima contoh letak arena dari atas"
+              aria-label="Five sample arena layouts seen from above"
             >
               <img
                 class="on"
@@ -228,9 +250,9 @@
                   height="257"
                   alt=""
                   loading="lazy"
-                />Lantai jeblos
+                />Trapdoor
               </dt>
-              <dd>Retak sebentar setelah diinjak, lalu ambruk.</dd>
+              <dd>Cracks for a moment after you step on it, then drops.</dd>
             </div>
             <div>
               <dt>
@@ -240,9 +262,9 @@
                   height="300"
                   alt=""
                   loading="lazy"
-                />Bola gelinding
+                />Rolling ball
               </dt>
-              <dd>Melintas di tepi arena setelah jalurnya menyala.</dd>
+              <dd>Crosses the edge of the arena once its lane lights up.</dd>
             </div>
             <div>
               <dt>
@@ -252,9 +274,9 @@
                   height="264"
                   alt=""
                   loading="lazy"
-                />Tinju raksasa
+                />Giant glove
               </dt>
-              <dd>Injak tombol merah, jalur tengah langsung disapu.</dd>
+              <dd>Step on the red button and it sweeps the middle lane.</dd>
             </div>
             <div>
               <dt>
@@ -264,17 +286,17 @@
                   height="224"
                   alt=""
                   loading="lazy"
-                />Palu putar
+                />Spinning mallet
               </dt>
-              <dd>Tidak pernah berhenti. Kamu yang harus minggir.</dd>
+              <dd>It never stops. You are the one who has to move.</dd>
             </div>
           </dl>
         </div>
       </section>
 
-      <section class="powers" id="power-up">
+      <section class="powers" id="power-ups">
         <div class="inner">
-          <h2>Ambil gelembungnya, jahili temannya</h2>
+          <h2>Pop a bubble, prank a friend</h2>
           <ul>
             <li>
               <img
@@ -284,11 +306,8 @@
                 alt=""
                 loading="lazy"
               />
-              <h3>Tinju pegas</h3>
-              <p>
-                Pukulan dari jauh yang mementalkan lawan, lengkap dengan
-                mahkotanya.
-              </p>
+              <h3>Spring glove</h3>
+              <p>A long-range punch that sends rivals flying, crown and all.</p>
             </li>
             <li>
               <img
@@ -298,10 +317,10 @@
                 alt=""
                 loading="lazy"
               />
-              <h3>Kulit pisang</h3>
+              <h3>Banana peel</h3>
               <p>
-                Jatuhkan di belakang. Yang mengejar terpeleset, kadang kamu
-                sendiri.
+                Drop it behind you. Whoever is chasing slips, and sometimes that
+                is you.
               </p>
             </li>
             <li>
@@ -312,57 +331,57 @@
                 alt=""
                 loading="lazy"
               />
-              <h3>Sepatu roket</h3>
-              <p>Tiga detik lari kencang. Beloknya urusan nanti.</p>
+              <h3>Rocket boots</h3>
+              <p>Three seconds of pure speed. Worry about turning later.</p>
             </li>
           </ul>
           <p class="fair">
-            Cuma bisa bawa satu, dan semua orang melihat apa yang kamu bawa.
+            You can only carry one, and everyone can see what it is.
           </p>
         </div>
       </section>
 
-      <section class="made" id="pembuatan">
+      <section class="made" id="making">
         <div class="inner">
           <div class="story">
-            <h2>Di balik layar</h2>
+            <h2>Behind the scenes</h2>
             <p>
-              Aturan mainnya ditulis sekali dalam Rust, lalu dipakai di dua
-              tempat: browser untuk main solo dan server untuk main online.
-              Dalam tes satu ronde penuh lewat internet, 1.800 kiriman data ke
-              dua pemain sama persis.
+              The rules are written once in Rust and used in two places: the
+              browser for solo play and the server for online play. In a test of
+              one full match over the internet, all 1,800 updates sent to both
+              players were identical.
             </p>
             <p>
-              Karakternya sempat terlalu berat untuk laptop biasa. Jumlah
-              segitiganya dipangkas dari 121 ribu menjadi 40 ribu, tanpa beda
-              yang kelihatan.
+              The characters used to be too heavy for an ordinary laptop. I cut
+              them from 121 thousand triangles to 40 thousand with no visible
+              difference.
             </p>
             <a class="code" href="https://github.com/rizkyhamdana/bumpo"
-              >Lihat kodenya di GitHub</a
+              >See the code on GitHub</a
             >
           </div>
           <dl>
             <div>
               <dt>Rust</dt>
-              <dd>Gerak, tabrakan, jebakan, bot, dan skor</dd>
+              <dd>Movement, collisions, traps, bots and scoring</dd>
             </div>
             <div>
               <dt>WebAssembly</dt>
               <dd>
-                Menjalankan Rust yang sama di browser dan di server online
+                Runs the same Rust in the browser and on the online server
               </dd>
             </div>
             <div>
               <dt>Three.js</dt>
-              <dd>Gambar 3D, tiga kamera, dan animasi</dd>
+              <dd>3D graphics, three cameras and animation</dd>
             </div>
             <div>
               <dt>Blender</dt>
-              <dd>Karakter, mahkota, jebakan, dan podium</dd>
+              <dd>Characters, crown, traps and podium</dd>
             </div>
             <div>
               <dt>Web Audio</dt>
-              <dd>Musik dan efek suara, semuanya dari kode</dd>
+              <dd>Music and sound effects, all made in code</dd>
             </div>
           </dl>
         </div>
@@ -371,13 +390,13 @@
       <section class="last">
         <div class="inner">
           <div>
-            <h2>Giliranmu naik podium</h2>
-            <a class="play" href="game.html">Coba game</a>
+            <h2>Your turn on the podium</h2>
+            <a class="play" href="game.html">Play the game</a>
             <div class="phone">
               <p>
-                Gamenya butuh keyboard. Kirim link ini ke laptop atau PC-mu.
+                This game needs a keyboard. Send the link to your laptop or PC.
               </p>
-              <button type="button" class="play send">Kirim link</button>
+              <button type="button" class="play send">Send link</button>
             </div>
           </div>
           <img
@@ -385,7 +404,7 @@
             width="1500"
             height="888"
             loading="lazy"
-            alt="Mimi melompat di podium juara satu sambil memakai mahkota, Piko dan Bumpo di sampingnya, Boba menangis di posisi terakhir."
+            alt="Mimi jumps on the winner’s podium wearing the crown, with Piko and Bumpo beside her and Boba crying in last place."
           />
         </div>
       </section>
@@ -396,17 +415,16 @@
         <div>
           <a class="logo" href="#main">Bumpo</a>
           <p>
-            Dibuat oleh <a href="https://rizkyhamdana.my.id">Rizky Hamdana</a>,
-            2026
+            Made by <a href="https://rizkyhamdana.my.id">Rizky Hamdana</a>, 2026
           </p>
         </div>
-        <nav aria-label="Kaki halaman">
-          <a class="desk" href="game.html">Coba game</a>
-          <a href="#karakter">Karakter</a>
+        <nav aria-label="Footer">
+          <a class="desk" href="game.html">Play the game</a>
+          <a href="#characters">Characters</a>
           <a href="#arena">Arena</a>
-          <a href="#power-up">Power-up</a>
-          <a href="#pembuatan">Pembuatan</a>
-          <a href="https://github.com/rizkyhamdana/bumpo">Kode di GitHub</a>
+          <a href="#power-ups">Power-ups</a>
+          <a href="#making">Making of</a>
+          <a href="https://github.com/rizkyhamdana/bumpo">Code on GitHub</a>
         </nav>
       </div>
     </footer>

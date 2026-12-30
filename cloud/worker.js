@@ -18,10 +18,10 @@ export default {
       return new Response("Butuh WebSocket", { status: 426 });
     const allowed = env.ORIGINS.split(",");
     if (allowed[0] !== "*" && !allowed.includes(request.headers.get("Origin")))
-      return new Response("Asal tidak diizinkan", { status: 403 });
+      return new Response("Origin not allowed", { status: 403 });
     const key = request.headers.get("CF-Connecting-IP") ?? "local";
     if (!(await env.JOINS.limit({ key })).success)
-      return new Response("Terlalu sering", { status: 429 });
+      return new Response("Too many requests", { status: 429 });
     const wanted = url.searchParams.get("room") ?? "";
     const fresh = wanted === "create";
     // An odd code still reaches a room, which answers that it does not exist.
@@ -81,11 +81,11 @@ export class Room {
     const skin = Number(data.split(":")[1] ?? 0);
     let error;
     if (!Number.isInteger(skin) || skin < 0 || skin >= SEATS)
-      error = "Karakter tidak tersedia";
+      error = "character";
     else if (fresh === this.players.length > 0)
-      error = fresh ? "Kode gagal dibuat" : "Kode tidak ditemukan";
-    else if (this.running) error = "Pertandingan sudah dimulai";
-    else if (this.players.length >= SEATS) error = "Room penuh";
+      error = fresh ? "code" : "missing";
+    else if (this.running) error = "running";
+    else if (this.players.length >= SEATS) error = "full";
     if (error) {
       guest.socket.send(JSON.stringify({ error }));
       return this.drop(guest);
@@ -193,7 +193,7 @@ export class Room {
     for (const g of this.waiting) if (now - g.last > 10_000) this.drop(g);
     for (const p of [...this.players]) if (now - p.last > SILENT) this.drop(p);
     if (!this.playing && now - this.idleSince > LOBBY && this.players.length) {
-      this.send('{"error":"Room ditutup karena terlalu lama sepi"}');
+      this.send('{"error":"idle"}');
       for (const p of [...this.players]) this.drop(p);
     }
   }

@@ -22,7 +22,7 @@ export class Match {
   request(message, reset = false) {
     const bytes = encoder.encode(JSON.stringify(message)),
       api = this.api;
-    if (bytes.length > 4096) throw new Error("Input terlalu besar");
+    if (bytes.length > 4096) throw new Error("Input too large");
     const offset = api.buffer();
     new Uint8Array(api.memory.buffer, offset, bytes.length).set(bytes);
     const pointer = api.update(bytes.length, reset);
@@ -34,9 +34,6 @@ export class Match {
   }
   tick(input = {}) {
     if (!this.done) this.request(input);
-  }
-  name(p) {
-    return p.label + (p.id === this.me ? " · Kamu" : "");
   }
   accept(snapshot) {
     const { rows, event, ...state } = snapshot;

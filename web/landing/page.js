@@ -1,10 +1,18 @@
+// The game opens in the language of the page it was started from.
+const local = document.documentElement.lang === "id";
+try {
+  localStorage.setItem("bumpo.lang", local ? "id" : "en");
+} catch {}
+const say = local
+  ? { play: "Putar rekaman", pause: "Jeda rekaman", copied: "Link tersalin" }
+  : { play: "Play clip", pause: "Pause clip", copied: "Link copied" };
+
 // The clip plays by itself only while it is on screen and motion is welcome.
 const video = document.querySelector("video");
 const toggle = document.querySelector(".toggle");
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 let stopped = calm.matches;
-const label = () =>
-  (toggle.textContent = video.paused ? "Putar rekaman" : "Jeda rekaman");
+const label = () => (toggle.textContent = video.paused ? say.play : say.pause);
 video.onplay = video.onpause = label;
 toggle.onclick = () => {
   stopped = !video.paused;
@@ -29,7 +37,7 @@ document.querySelector(".shuffle button").onclick = () => {
 };
 
 // On a phone the button hands the address over to a computer.
-const address = new URL("./", location.href).href;
+const address = location.origin + location.pathname;
 for (const button of document.querySelectorAll(".send"))
   button.onclick = async () => {
     try {
@@ -37,7 +45,7 @@ for (const button of document.querySelectorAll(".send"))
         await navigator.share({ title: "Bumpo", url: address });
       else {
         await navigator.clipboard.writeText(address);
-        button.textContent = "Link tersalin";
+        button.textContent = say.copied;
       }
     } catch (error) {
       // Closing the share sheet is a choice, not a failure.

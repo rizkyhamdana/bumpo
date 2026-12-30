@@ -208,9 +208,9 @@ export function crownLight(scene) {
 
 export const POWERS = [
   null,
-  { model: "PowerGlove", name: "Tinju pegas", does: "pukul dari jauh" },
-  { model: "Banana", name: "Kulit pisang", does: "jatuhkan di belakang" },
-  { model: "Boots", name: "Sepatu roket", does: "lari kencang" },
+  { model: "PowerGlove" },
+  { model: "Banana" },
+  { model: "Boots" },
 ];
 export async function buildPowers(data, scene) {
   const kit = (await new GLTFLoader().parseAsync(data, "")).scene;

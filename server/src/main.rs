@@ -88,17 +88,17 @@ fn register(
                 .parse::<u8>()
                 .ok()
                 .filter(|&n| usize::from(n) < CAST.len())
-                .ok_or("Karakter tidak tersedia")?,
+                .ok_or("character")?,
         ),
         None => (request, 0),
     };
     let code = if request == "create" {
         if map.len() >= 64 {
-            return Err("Server penuh");
+            return Err("busy");
         }
         loop {
             let mut bytes = [0; 7];
-            getrandom::fill(&mut bytes).map_err(|_| "Kode gagal dibuat")?;
+            getrandom::fill(&mut bytes).map_err(|_| "code")?;
             let s: String = bytes
                 .iter()
                 .map(|v| b"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[(v % 32) as usize] as char)
@@ -111,18 +111,18 @@ fn register(
     } else {
         request.to_owned()
     };
-    let room = map.get_mut(&code).ok_or("Kode tidak ditemukan")?;
+    let room = map.get_mut(&code).ok_or("missing")?;
     if room.game.is_some() {
-        return Err("Pertandingan sudah dimulai");
+        return Err("running");
     }
     if room.players.len() >= CAST.len() {
-        return Err("Room penuh");
+        return Err("full");
     }
     // Every character plays once, so a taken one gives way to the next that is free.
     let skin = (0..CAST.len() as u8)
         .map(|step| (skin + step) % CAST.len() as u8)
         .find(|n| room.players.iter().all(|p| p.skin != *n))
-        .ok_or("Room penuh")?;
+        .ok_or("full")?;
     room.players.push(Player {
         skin,
         tx,
@@ -255,7 +255,7 @@ mod tests {
         }
         let skins: Vec<_> = rooms[&a].players.iter().map(|p| p.skin).collect();
         assert_eq!(skins, [0, 2, 3, 1]);
-        assert_eq!(join(&mut rooms, &a), Err("Room penuh"));
+        assert_eq!(join(&mut rooms, &a), Err("full"));
         assert_eq!(rooms[&b].players.len(), 1);
         assert!(join(&mut rooms, "invalid").is_err());
     }

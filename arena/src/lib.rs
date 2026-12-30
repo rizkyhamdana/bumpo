@@ -115,7 +115,6 @@ pub struct Game {
     pub end: u32,
     n: usize,
     seed: u32,
-    online: bool,
     cast: Vec<u8>,
     b: Vec<Body>,
     lock: u32,
@@ -124,7 +123,8 @@ pub struct Game {
     powers: power::Powers,
     trigger: Option<usize>,
     map: Layout,
-    event: (u32, String),
+    // When, what, who and to whom. The web turns it into a sentence.
+    event: (u32, &'static str, usize, usize),
     best: u32,
     highlight: u32,
     impact: Value,
@@ -164,7 +164,6 @@ impl Game {
             end: 3600,
             n,
             seed,
-            online,
             cast,
             b,
             lock: 0,
@@ -180,19 +179,12 @@ impl Game {
             dolls: (0..n).map(|_| None).collect(),
         }
     }
-    fn name(&self, i: usize) -> String {
-        if i == 0 && !self.online {
-            "Kamu".into()
-        } else {
-            // Rows also cover the props and the crown, which have no name.
-            self.cast
-                .get(i)
-                .map_or("", |&c| CAST[c as usize])
-                .to_string()
-        }
+    fn name(&self, i: usize) -> &'static str {
+        // Rows also cover the props and the crown, which have no name.
+        self.cast.get(i).map_or("", |&c| CAST[c as usize])
     }
-    fn log(&mut self, s: String, value: u32) {
-        self.event = (self.time, s);
+    fn log(&mut self, what: &'static str, i: usize, j: usize, value: u32) {
+        self.event = (self.time, what, i, j);
         if value >= self.best {
             self.highlight = self.time;
             self.best = value
@@ -232,7 +224,7 @@ impl Game {
                     self.b[i].source
                 };
                 self.punch = 300;
-                self.log("Tinju aktif! Lompat atau keluar jalur!".into(), 3);
+                self.log("glove", 0, 0, 3);
             }
         }
         if (243..=255).contains(&self.punch) {
@@ -306,7 +298,7 @@ impl Game {
         p.pose = 0;
         p.v = dir * -3.;
         self.dolls[i] = Some(Doll::new(p, self.dolls[i].as_ref()));
-        self.log(format!("{} lepas dari {}!", self.name(j), self.name(i)), 3)
+        self.log("escape", j, i, 3)
     }
     fn hit(&mut self, j: usize, source: Option<usize>, direction: Vec2, power: f32) {
         if !self.b[j].free() || self.b[j].immune > 0 {
@@ -344,16 +336,13 @@ impl Game {
                 self.b[i].anger[j] = 0.;
             }
             self.log(
-                format!(
-                    "{} {} {}",
-                    self.name(i),
-                    if revenge { "balas ke" } else { "menjahili" },
-                    self.name(j)
-                ),
+                if revenge { "payback" } else { "tease" },
+                i,
+                j,
                 if revenge { 4 } else { 2 },
             )
         } else {
-            self.log(format!("{} terpental!", self.name(j)), 1)
+            self.log("flung", j, j, 1)
         }
     }
     // Score a short sprint against predicted pursuit. Commit to the landing
@@ -607,7 +596,7 @@ impl Game {
                 self.release(i, true)
             } else if j < self.n {
                 self.b[j].anger[i] = 1.;
-                self.log(format!("{} mengangkat {}", self.name(i), self.name(j)), 3)
+                self.log("lift", i, j, 3)
             }
         }
     }
@@ -738,7 +727,7 @@ impl Game {
             }
             let p = *p;
             if p.y < -3. && i < self.n {
-                self.log(format!("{} kejeblos!", self.name(i)), 2)
+                self.log("fall", i, i, 2)
             }
             if p.pos.x.abs() > self.radius() + 0.3 || p.pos.y.abs() > 6.4 || p.y < -3. {
                 if self.b[c].owner == Some(i) {
@@ -826,7 +815,7 @@ impl Game {
                 .min_by_key(|&i| (self.b[i].pos.distance(crown.pos) * 1000.) as u32)
             {
                 self.b[c].owner = Some(i);
-                self.log(format!("{} merebut mahkota", self.name(i)), 2)
+                self.log("crown", i, i, 2)
             }
         }
         for j in 0..=c {
@@ -1053,7 +1042,7 @@ mod tests {
             assert!(g.b[0].out > 0 || (g.b[0].pos - lid).abs().max_element() < 1.1);
         }
         assert!(g.b[0].out > 0);
-        assert!(g.event.1.contains("Bumpo kejeblos"));
+        assert_eq!((g.event.1, g.event.2), ("fall", 0));
         for _ in 0..260 {
             g.tick(&[])
         }
@@ -1180,7 +1169,7 @@ mod tests {
         }
         assert!(g.b[1].owner.is_none() && g.b[0].held.is_none());
         assert!(g.b[0].stun > 0 && g.b[0].throws == 0);
-        assert!(g.event.1.contains("lepas dari"));
+        assert_eq!(g.event.1, "escape");
         // Both a throw and an escape leave a window without another lift.
         while g.b[0].stun + g.b[0].cd > 0 {
             g.tick(&[])
@@ -1338,7 +1327,7 @@ mod tests {
     fn distinct_bots_and_payback() {
         let mut g = Game::solo(9, 1, 3);
         let names: Vec<_> = (0..g.n).map(|i| g.name(i)).collect();
-        assert_eq!(names, ["Kamu", "Bumpo", "Mimi", "Boba"]);
+        assert_eq!(names, ["Piko", "Bumpo", "Mimi", "Boba"]);
         for (i, body) in g.b.iter().enumerate().take(g.n).skip(1) {
             let bot = body.bot.unwrap();
             assert_eq!(bot.kind, (i + 1) % 5);
@@ -1347,7 +1336,7 @@ mod tests {
         let mut payback = false;
         for _ in 0..g.end {
             g.tick(&[]);
-            payback |= g.event.1.contains("balas") && !g.event.1.contains("Kamu")
+            payback |= g.event.1 == "payback" && g.event.2 > 0 && g.event.3 > 0
         }
         assert!(payback)
     }

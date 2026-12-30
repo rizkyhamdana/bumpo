@@ -3,10 +3,11 @@ import { cameraAim, positionCamera } from "./camera.mjs";
 import { cueReader, speaker } from "./sound.mjs";
 import { band } from "./music.mjs";
 import { buildSky } from "./sky.js";
-import { POWERS, buildPowers, buildTraps, crownLight } from "./props.js";
+import { buildPowers, buildTraps, crownLight } from "./props.js";
 import { CHEER, buildCeremony, podiumRows } from "./ceremony.js";
 import { rig } from "./ragdoll.mjs";
 import { Match } from "./brawl.mjs";
+import { describe, languages, preferred, remember, words } from "./words.mjs";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -22,7 +23,6 @@ async function boot() {
   const scene = new T.Scene(),
     overview = new T.OrthographicCamera(-9, 9, 6, -6, 0.1, 80);
   const follow = new T.PerspectiveCamera(65, 1, 0.055, 90);
-  const views = ["Third person", "First person", "Arena"];
   let cam = overview,
     view = 0,
     yaw = 0,
@@ -104,18 +104,6 @@ async function boot() {
   const character = (i) => cast[room?.skins?.[i] ?? (chosen + i) % cast.length];
   const hex = (c) => "#" + c.hat.toString(16).padStart(6, "0");
   const css = (i) => hex(character(i));
-  const controls = [
-    ["W A S D", "gerak"],
-    ["Shift", "lari"],
-    ["Spasi", "lompat, atau lepas saat diangkat"],
-    ["Ctrl / F", "seruduk"],
-    ["Klik kiri / J", "tampar"],
-    ["Tahan E / K", "angkat, lepas untuk lempar"],
-    ["Q", "pakai power-up"],
-    ["Klik kanan + geser", "putar kamera"],
-    ["V", "ganti kamera"],
-    ["+ / −", "zoom"],
-  ];
   const keymap = (list) =>
     list.map(([k, does]) => `<div><kbd>${k}</kbd> ${does}</div>`).join("");
   let help = false;
@@ -240,13 +228,26 @@ async function boot() {
     primary,
     acc = 0,
     volume = true;
-  $("#hint").innerHTML =
-    keymap([
-      ["Klik kiri", "tampar"],
-      ["Tahan E", "angkat, lepas untuk lempar"],
-      ["Spasi", "lompat"],
-    ]) + "<div class=more><kbd>H</kbd> semua tombol</div>";
-  $("#help").innerHTML = keymap(controls);
+  let lang, t;
+  function speakIn(next) {
+    lang = next;
+    t = words[lang];
+    document.documentElement.lang = lang;
+    $("#hint").innerHTML =
+      keymap(t.hints) + `<div class=more><kbd>H</kbd> ${t.allKeys}</div>`;
+    $("#help").innerHTML = keymap(t.controls);
+  }
+  speakIn(preferred());
+  // Alone you are simply "You". Online everyone also needs their character.
+  const mine = (i) => i === (game.me ?? 0);
+  const nameOf = (p) =>
+    game.api
+      ? mine(p.id)
+        ? t.you
+        : p.label
+      : p.label + (mine(p.id) ? " · " + t.you : "");
+  const news = (event) =>
+    describe(t, event, (i) => (mine(i) ? t.you : game.players[i]?.label));
   const [, , hillRadius, hillHeight] = game.hill;
   const ground = (x, z) => {
     const [hillX, hillZ] = game.hill;
@@ -374,7 +375,7 @@ async function boot() {
   }
   function fail(reason) {
     leave();
-    dialog("error", "Room", "<p></p>", [["Kembali", menu]]);
+    dialog("error", t.room.title, "<p></p>", [[t.returnTo, menu]]);
     panel.querySelector("p").textContent = reason;
   }
   function online() {
@@ -384,14 +385,12 @@ async function boot() {
     }
     dialog(
       "online",
-      "Online",
-      "<p>2–" +
-        cast.length +
-        ' pemain · 60 detik<br>Buat room atau masukkan kode dari teman.</p><input id="invite" aria-label="Kode undangan" maxlength="7" placeholder="KODE ROOM" autocomplete="off"><br>',
+      t.online,
+      `<p>${t.room.intro(cast.length)}</p><input id="invite" aria-label="${t.room.code}" maxlength="7" placeholder="${t.room.placeholder}" autocomplete="off"><br>`,
       [
-        ["Buat room", () => connect("create")],
-        ["Gabung", join],
-        ["Kembali", menu],
+        [t.room.create, () => connect("create")],
+        [t.room.join, join],
+        [t.returnTo, menu],
       ],
     );
     const field = $("#invite");
@@ -403,15 +402,15 @@ async function boot() {
     function join() {
       const code = $("#invite").value.trim().toUpperCase();
       if (/^[A-Z2-9]{7}$/.test(code)) connect(code);
-      else
-        panel.querySelector("p").textContent =
-          "Masukkan tujuh karakter kode undangan.";
+      else panel.querySelector("p").textContent = t.room.badCode;
     }
   }
   function connect(code) {
     if (!window.matchServer && !/^https?:$/.test(location.protocol))
-      return fail("Buka alamat server Bumpo untuk main online.");
-    dialog("connecting", "Online", "<p>Menghubungkan…</p>", [["Batal", leave]]);
+      return fail(t.room.noServer);
+    dialog("connecting", t.online, `<p>${t.room.connecting}</p>`, [
+      [t.cancel, leave],
+    ]);
     // The public page plays on a separate match server.
     const home = location.origin.replace(/^http/, "ws") + "/ws";
     const ws = new WebSocket((window.matchServer ?? home) + "?room=" + code);
@@ -423,44 +422,43 @@ async function boot() {
       }, 10000);
     };
     ws.onclose = () => {
-      if (socket === ws)
-        fail("Koneksi ke server terputus. Coba lagi sebentar lagi.");
+      if (socket === ws) fail(t.room.lost);
     };
     ws.onmessage = ({ data }) => {
       if (socket !== ws) return;
       const msg = JSON.parse(data);
-      if (msg.error) return fail(msg.error);
+      if (msg.error) return fail(t.errors[msg.error] ?? t.errors.other);
       if (msg.code) {
         clearInterval(sendTimer);
         const interrupted = !!room && ["play", "countdown"].includes(state);
         room = msg;
         const buttons = [];
         if (!room.id && room.count >= 2)
-          buttons.push(["Mulai pertandingan", () => ws.send("start")]);
-        buttons.push(["Keluar", leave]);
+          buttons.push([t.room.start, () => ws.send("start")]);
+        buttons.push([t.leave, leave]);
         dialog(
           "lobby",
           room.code,
-          "<p>Bagikan kode ini ke teman di alamat yang sama.</p><h2>" +
+          `<p>${t.room.share}</p><h2>` +
             room.skins
               .map(
-                (_, i) => character(i).name + (i === room.id ? " (kamu)" : ""),
+                (_, i) => character(i).name + (i === room.id ? t.room.you : ""),
               )
               .join(", ") +
             "<br>" +
             room.count +
             " / " +
             cast.length +
-            " pemain</h2><p>" +
+            ` ${t.room.players}</h2><p>` +
             (room.skins[room.id] === chosen
               ? ""
-              : cast[chosen].name + " sudah dipakai. ") +
-            (interrupted ? "Pemain keluar. " : "") +
+              : t.room.taken(cast[chosen].name)) +
+            (interrupted ? t.room.left : "") +
             (room.count < 2
-              ? "Menunggu teman…"
+              ? t.room.waiting
               : room.id
-                ? "Menunggu host memulai"
-                : "Siap bermain") +
+                ? t.room.waitHost
+                : t.room.ready) +
             "</p>",
           buttons,
         );
@@ -475,8 +473,8 @@ async function boot() {
         game.me = room.id;
         dialog(
           "countdown",
-          msg.countdown || "Mulai!",
-          "<p>Kamu " + character(room.id).name + " · Rebut mahkotanya!</p>",
+          msg.countdown || t.room.go,
+          `<p>${t.room.playing(character(room.id).name)}</p>`,
           [],
         );
         return;
@@ -499,12 +497,12 @@ async function boot() {
           const sorted = rank();
           const title =
             sorted[0].score === sorted[1].score
-              ? "Seri!"
+              ? t.tie
               : sorted[0].id === room.id
-                ? "Kamu juara!"
-                : sorted[0].label + " juara!";
-          const buttons = room.id ? [] : [["Rematch", () => ws.send("start")]];
-          buttons.push(["Keluar", leave]);
+                ? t.won
+                : t.wins(sorted[0].label);
+          const buttons = room.id ? [] : [[t.rematch, () => ws.send("start")]];
+          buttons.push([t.leave, leave]);
           dialog(
             "onlineResult",
             title,
@@ -512,12 +510,12 @@ async function boot() {
               .map(
                 (p) =>
                   "<div class=row>" +
-                  game.name(p) +
+                  nameOf(p) +
                   "<b>" +
                   seconds(p) +
                   "</b></div>",
               )
-              .join("") + (room.id ? "<p>Menunggu host untuk rematch</p>" : ""),
+              .join("") + (room.id ? `<p>${t.room.waitRematch}</p>` : ""),
             buttons,
           );
         });
@@ -531,41 +529,26 @@ async function boot() {
       localStorage.setItem("bumpo.cast", cast[i].name);
     } catch {}
   }
-  const goHome = () => (location.href = window.homePage);
+  const goHome = () =>
+    (location.href = window.homePage + (lang === "id" ? "id.html" : ""));
   // Without a keyboard nobody can move, so say so before the menu.
   function needsKeys() {
-    dialog(
-      "guide",
-      "Buka di laptop",
-      "<p>Bumpo dimainkan dengan keyboard, jadi belum bisa dimainkan lewat layar sentuh.</p>",
-      [
-        ...(window.homePage ? [["Halaman depan", goHome]] : []),
-        ["Aku punya keyboard", menu],
-      ],
-    );
+    dialog("guide", t.keyboard.title, `<p>${t.keyboard.text}</p>`, [
+      ...(window.homePage ? [[t.home, goHome]] : []),
+      [t.keyboard.anyway, menu],
+    ]);
   }
   function guide() {
     game = new Match(ai);
-    dialog(
-      "guide",
-      "Cara main",
-      `<ol class="steps">
-        <li><b>Rebut mahkotanya</b>Sentuh mahkota di tengah arena.<span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> gerak</span></li>
-        <li><b>Jangan sampai lepas</b>Yang memegang paling lama menang. 10 detik terakhir dihitung dua kali.<span><kbd>Shift</kbd> lari <kbd>Spasi</kbd> lompat</span></li>
-        <li><b>Jahili yang pegang</b>Tampar, atau angkat lalu lempar keluar arena. Kalau kamu yang diangkat, tekan Spasi terus.<span><kbd>Klik kiri</kbd> tampar <kbd>Tahan E</kbd> angkat, lepas untuk lempar</span></li>
-        <li><b>Ambil gelembung</b>Isinya tinju pegas, kulit pisang, atau sepatu roket.<span><kbd>Q</kbd> pakai</span></li>
-      </ol>
-      <p>Tahan klik kanan lalu geser untuk memutar kamera. Lupa tombolnya? Tekan <kbd>H</kbd> saat main.</p>`,
-      [["Ke menu ↵", menu]],
-    );
+    dialog("guide", t.guide, t.steps, [[t.toMenu, menu]]);
   }
   function menu() {
     game = new Match(ai);
     dialog(
       "menu",
       "BUMPO!",
-      `<div class="cast" role="group" aria-label="Karakter">${cast.map((c, i) => `<button type="button" aria-pressed="${chosen === i}" style="--swatch:${hex(c)}">${c.name}</button>`).join("")}</div>
-      <div class="setup"><label>Bot lawan <select id="bots">${cast
+      `<div class="cast" role="group" aria-label="${t.character}">${cast.map((c, i) => `<button type="button" aria-pressed="${chosen === i}" style="--swatch:${hex(c)}">${c.name}</button>`).join("")}</div>
+      <div class="setup"><label>${t.opponents} <select id="bots">${cast
         .slice(1)
         .map((_, i) => i + 1)
         .map(
@@ -575,27 +558,31 @@ async function boot() {
             '" ' +
             (n === bots ? "selected" : "") +
             ">" +
-            n +
-            " bot · " +
-            (n + 1) +
-            " pemain</option>",
+            t.bots(n) +
+            "</option>",
         )
         .join("")}</select></label>
-      <label>Kamera <select id="view">${views.map((v, i) => '<option value="' + i + '" ' + (view === i ? "selected" : "") + ">" + v + "</option>").join("")}</select></label></div>`,
+      <label>${t.camera} <select id="view">${t.views.map((v, i) => '<option value="' + i + '" ' + (view === i ? "selected" : "") + ">" + v + "</option>").join("")}</select></label>
+      <label>${t.language} <select id="lang">${Object.entries(languages)
+        .map(
+          ([key, name]) =>
+            `<option value="${key}" ${key === lang ? "selected" : ""}>${name}</option>`,
+        )
+        .join("")}</select></label></div>`,
       [
-        ["Main solo ↵", newGame],
+        [t.solo, newGame],
         // The public site has no match server yet.
-        ...(window.soloOnly ? [] : [["Online", online]]),
-        ["Cara main", guide],
+        ...(window.soloOnly ? [] : [[t.online, online]]),
+        [t.guide, guide],
         [
-          "Suara " + (volume ? "aktif" : "mati"),
+          t.sound(volume),
           () => {
             volume = !volume;
             menu();
           },
         ],
         [
-          "Musik " + (music ? "aktif" : "mati"),
+          t.music(music),
           () => {
             music = !music;
             try {
@@ -604,7 +591,7 @@ async function boot() {
             menu();
           },
         ],
-        ...(window.homePage ? [["Halaman depan", goHome]] : []),
+        ...(window.homePage ? [[t.home, goHome]] : []),
       ],
     );
     panel.querySelectorAll(".cast button").forEach(
@@ -619,17 +606,23 @@ async function boot() {
     );
     $("#bots").onchange = (e) => (bots = Number(e.target.value));
     $("#view").onchange = (e) => (view = Number(e.target.value));
+    $("#lang").onchange = (e) => {
+      speakIn(e.target.value);
+      remember(lang);
+      menu();
+      $("#lang").focus();
+    };
   }
   function pause() {
-    dialog("pause", "Jeda", `<div class="keys">${keymap(controls)}</div>`, [
-      ["Lanjut", play],
+    dialog("pause", t.paused, `<div class="keys">${keymap(t.controls)}</div>`, [
+      [t.resume, play],
       [
-        "Ulang ronde",
+        t.restart,
         () => {
           newGame();
         },
       ],
-      ["Menu", menu],
+      [t.menu, menu],
     ]);
   }
   const rank = () => game.players.slice().sort((a, b) => b.score - a.score);
@@ -648,11 +641,7 @@ async function boot() {
     const [champ] = sorted;
     const own = tied === 1 && champ.id === (game.me ?? 0);
     $("#champion").textContent =
-      tied > 1
-        ? "SERI!"
-        : own
-          ? "KAMU JUARA!"
-          : character(champ.id).name + " JUARA!";
+      tied > 1 ? t.tie : own ? t.won : t.wins(character(champ.id).name);
     $("#champion").style.color = tied > 1 ? "#ffda49" : css(champ.id);
   }
   function showScores() {
@@ -668,31 +657,29 @@ async function boot() {
           '<div class=row style="color:' +
           css(p.id) +
           '">' +
-          game.name(p) +
+          nameOf(p) +
           "<span>" +
           seconds(p) +
           "</span></div>",
       )
       .join("");
     const top = (k) => sorted.slice().sort((a, b) => b[k] - a[k])[0];
-    const awards = [
-      ["hits", "Paling jahil"],
-      ["revenge", "Paling dendam"],
-      ["throws", "Raja lempar"],
-    ]
-      .map(([k, t]) =>
-        top(k)[k] ? t + " · " + game.name(top(k)) + " (" + top(k)[k] + ")" : "",
+    const awards = Object.entries(t.awards)
+      .map(([k, award]) =>
+        top(k)[k]
+          ? award + " · " + nameOf(top(k)) + " (" + top(k)[k] + ")"
+          : "",
       )
       .filter(Boolean)
       .join("<br>");
     dialog(
       "result",
-      tie ? "Seri!" : champ.bot ? champ.label + " juara!" : "Kamu juara!",
+      tie ? t.tie : champ.bot ? t.wins(champ.label) : t.won,
       rows + "<p>" + awards + "</p>",
       [
-        ["Rematch", newGame],
-        ["Replay", replay],
-        ["Menu", menu],
+        [t.rematch, newGame],
+        [t.replay, replay],
+        [t.menu, menu],
       ],
     );
   }
@@ -1004,7 +991,7 @@ async function boot() {
       tag.style.top = top + "px";
       tag.textContent =
         (owner === i ? "♛ " : "") +
-        game.name(p) +
+        nameOf(p) +
         (stun ? " ✹" : !frame && Math.max(...p.anger) > 0.6 ? " 😡" : "");
     });
     if (podium && star === undefined) crown.visible = false;
@@ -1037,7 +1024,7 @@ async function boot() {
     });
     $("#round").innerHTML = replaying
       ? "REPLAY ×0.5"
-      : "<kbd>V</kbd>" + views[view];
+      : "<kbd>V</kbd>" + t.views[view];
     $("#clock").textContent = Math.ceil((game.end - time) / 60) + "s";
     const finale = game.end - time < game.finale && time < game.end;
     $("#clock").classList.toggle("double", finale);
@@ -1046,7 +1033,7 @@ async function boot() {
       $("#scores").innerHTML = rank()
         .map(
           (p) =>
-            `<div style="color:${css(p.id)}"${p.id === me ? ' class="me"' : ""}><span>${owner === p.id ? "♛ " : ""}${game.name(p)}</span><span>${(p.score / 60).toFixed(1)}</span></div>`,
+            `<div style="color:${css(p.id)}"${p.id === me ? ' class="me"' : ""}><span>${owner === p.id ? "♛ " : ""}${nameOf(p)}</span><span>${(p.score / 60).toFixed(1)}</span></div>`,
         )
         .join("");
     }
@@ -1054,35 +1041,33 @@ async function boot() {
     $("#scores").style.display = frame ? "none" : "grid";
     // Speak up only when something happens, so the arena stays readable.
     const event = game.events.at(-1);
-    let news = "";
-    if (frame) news = "Esc · Kembali";
-    else if (self.out) news = "Kembali dalam " + Math.ceil(self.out / 60) + "…";
+    let feed = "";
+    if (frame) feed = t.news.back;
+    else if (self.out) feed = t.news.out(Math.ceil(self.out / 60));
     else if (game.history.at(-1)?.[me]?.[10] >= 0) {
       const done = game.history.at(-1)[me][23];
-      news =
-        "Tekan Spasi terus! " +
+      feed =
+        t.news.kick +
         "●".repeat(done) +
         "○".repeat(Math.max(0, game.kicks - done));
-    } else if (game.roller?.warning) news = "BOLA! Keluar dari jalur oranye";
-    else if (game.punch > 255)
-      news = "TINJU! Lompat atau keluar dari jalur merah";
+    } else if (game.roller?.warning) feed = t.news.ball;
+    else if (game.punch > 255) feed = t.news.punch;
     else if (finale && game.end - time > game.finale - 110)
-      news = "POIN GANDA! Mahkota dihitung dua kali";
-    else if (event && time - event[0] < 90) news = event[1];
-    else if (time < 180) news = "Rebut mahkota di tengah arena!";
-    else if (time < 420) news = "Ambil gelembung untuk dapat power-up";
-    else if (time > 600 && time < 840 && !game.punch)
-      news = "Injak tombol merah untuk meninju jalur tengah";
-    $("#feed").textContent = news;
-    $("#feed").hidden = !news;
+      feed = t.news.double;
+    else if (event && time - event[0] < 90) feed = news(event);
+    else if (time < 180) feed = t.news.start;
+    else if (time < 420) feed = t.news.gift;
+    else if (time > 600 && time < 840 && !game.punch) feed = t.news.button;
+    $("#feed").textContent = feed;
+    $("#feed").hidden = !feed;
     $("#hint").classList.toggle("faded", !!frame || time > 600);
     $("#help").hidden = !help || state !== "play";
-    const [mine, rush] = (game.history.at(-1)?.[me] ?? []).slice(24, 26);
-    const carried = POWERS[mine ?? 0];
+    const [carry, rush] = (game.history.at(-1)?.[me] ?? []).slice(24, 26);
+    const carried = t.powers[carry ?? 0];
     $("#power").hidden = state !== "play" || !(carried || rush);
     $("#power").innerHTML = carried
-      ? `<kbd>Q</kbd><b>${carried.name}</b>${carried.does}`
-      : `<b>Sepatu roket</b>${((rush ?? 0) / 60).toFixed(1)}`;
+      ? `<kbd>Q</kbd><b>${carried[0]}</b>${carried[1]}`
+      : `<b>${t.powers[3][0]}</b>${((rush ?? 0) / 60).toFixed(1)}`;
     const impact = frame ? frame.impact : game.impact;
     const age = impact ? time - impact.time : 100;
     sparks.visible = age >= 0 && age < 13;

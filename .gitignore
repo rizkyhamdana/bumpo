@@ -44,4 +44,6 @@
 !/web/ragdoll.mjs
 !/web/sky.js
 !/web/sound*.mjs
+!/web/words*.mjs
+!/web/indonesian.mjs
 .DS_Store

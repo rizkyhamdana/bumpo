@@ -36,9 +36,9 @@ for (let i = 0; i < 3; i++) {
 assert.deepEqual(guests[2].log.at(-1).skins, [1, 2, 3, 0]);
 const text = async (room, first) =>
   (await (await open(room, first)).wait((m) => m.error)).error;
-assert.equal(await text(code), "Room penuh");
-assert.equal(await text("ZZZZZZZ"), "Kode tidak ditemukan");
-assert.equal(await text("create", "create:9"), "Karakter tidak tersedia");
+assert.equal(await text(code), "full");
+assert.equal(await text("ZZZZZZZ"), "missing");
+assert.equal(await text("create", "create:9"), "character");
 
 // Only the host starts, and nobody joins a running match.
 guests[0].ws.send("start");
@@ -53,7 +53,7 @@ assert.deepEqual(
   first.rows.slice(0, 4).map((r) => r[21]),
   ["Mimi", "Boba", "Piko", "Bumpo"],
 );
-assert.equal(await text(code), "Pertandingan sudah dimulai");
+assert.equal(await text(code), "running");
 
 // Rubbish is ignored or ends one connection, never the match.
 for (const junk of ["{", '{"x":9e9}', '{"aim":5}', "[]", "{}", '{"x":null}'])
@@ -74,6 +74,6 @@ const alone = await guests[0].wait((m) => m.count === 1);
 assert.equal(alone.id, 0);
 guests[0].ws.close();
 await pause(200);
-assert.equal(await text(code), "Kode tidak ditemukan");
+assert.equal(await text(code), "missing");
 console.log("PASS rooms");
 process.exit(0);

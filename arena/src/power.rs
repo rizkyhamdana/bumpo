@@ -164,7 +164,7 @@ impl Game {
                 let q = self.b[j];
                 let slide = if q.v.length() > 1. { q.v } else { q.dir };
                 self.hit(j, Some(peel.owner), slide, 7.);
-                self.log(format!("{} terpeleset!", self.name(j)), 2);
+                self.log("slip", j, j, 2);
             }
             victim.is_none() && peel.age < 1500
         });
@@ -321,7 +321,7 @@ mod tests {
         }
         assert!(g.powers.peels.is_empty());
         assert_eq!(g.b[0].hits, 1);
-        assert!(g.event.1.contains("terpeleset"));
+        assert_eq!(g.event.1, "slip");
     }
     #[test]
     fn boots_are_fast_and_turn_badly() {

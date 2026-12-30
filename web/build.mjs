@@ -1,5 +1,6 @@
 // Bundles the game into one offline page, then assembles the public site.
 import { build } from "esbuild";
+import { indonesian } from "./indonesian.mjs";
 import {
   cpSync,
   existsSync,
@@ -39,13 +40,17 @@ writeFileSync("Bumpo.html", page);
 const address = "cloud/address.txt";
 const server = existsSync(address) ? read(address, "utf8").trim() : "";
 if (server && !/^wss?:\/\/[\w.:-]+\/ws$/.test(server))
-  throw new Error("Alamat server tidak sah: " + server);
+  throw new Error("Invalid server address: " + server);
 const setup = server
   ? `window.matchServer = ${JSON.stringify(server)};`
   : "window.soloOnly = true;";
 const home = 'window.homePage = "./";';
 rmSync("site/media", { recursive: true, force: true });
 cpSync("web/landing", "site", { recursive: true });
+writeFileSync(
+  "site/id.html",
+  indonesian(read("web/landing/index.html", "utf8")),
+);
 writeFileSync(
   "site/game.html",
   page.replace(

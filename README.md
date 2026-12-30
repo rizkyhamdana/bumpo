@@ -1,55 +1,56 @@
 # Bumpo
 
-Game rebutan mahkota 3D di browser. Empat karakter saling tampar, angkat, dan lempar selama 60 detik. Yang memegang mahkota paling lama menang, dan 10 detik terakhir dihitung dua kali.
+A 3D crown-grabbing party game that runs in the browser. Four characters slap, lift and throw each other for 60 seconds. Whoever holds the crown longest wins, and the last 10 seconds count twice.
 
-**[Coba game](https://bumpo.rizkyhamdana.my.id)** · butuh keyboard, tanpa instal
+**[Play the game](https://bumpo.rizkyhamdana.my.id)** · needs a keyboard, nothing to install · English and Indonesian
 
-![Rekaman permainan Bumpo](web/landing/media/gameplay.jpg)
+![A Bumpo match in progress](web/landing/media/gameplay.jpg)
 
-## Isi permainan
+## What's in the game
 
-- Solo melawan satu sampai tiga bot dengan gaya main yang berbeda, atau online 2 sampai 4 orang lewat kode room.
-- Letak jebakan, bukit, dan benda diacak setiap pertandingan: lantai jeblos, bola gelinding, tinju raksasa, palu, kipas, dan trampolin.
-- Tiga power-up: tinju pegas, kulit pisang, dan sepatu roket.
-- Tiga kamera: third person, first person, dan arena dari atas.
-- Musik dan semua efek suara dibuat lewat kode, tanpa berkas rekaman.
+- Solo against one to three bots with different play styles, or online with 2 to 4 people through a room code.
+- Traps, hills and props are shuffled every match: trapdoors, a rolling ball, a giant glove, a mallet, a fan and a trampoline.
+- Three power-ups: a spring glove, a banana peel and rocket boots.
+- Three cameras: third person, first person and the arena from above.
+- Music and every sound effect are generated in code, with no recordings.
 
-| Tombol | Fungsi |
+| Key | Action |
 |---|---|
-| W A S D, Shift, Spasi | Gerak, lari, lompat |
-| Spasi berkali-kali | Lepas saat diangkat |
-| Q | Pakai power-up |
-| Klik kiri | Tampar |
-| Tahan E, lalu lepas | Angkat, lempar |
-| Klik kanan + geser | Putar kamera |
-| V, H | Ganti kamera, lihat semua tombol |
+| W A S D, Shift, Space | Move, run, jump |
+| Space, repeatedly | Break free when lifted |
+| Q | Use power-up |
+| Left click | Slap |
+| Hold E, then release | Lift, throw |
+| Right click + drag | Turn the camera |
+| V, H | Switch camera, show all controls |
 
-## Cara kerjanya
+## How it works
 
-Semua aturan main ada di satu crate Rust: gerak, tabrakan, ragdoll, jebakan, bot, dan skor, dihitung 60 kali per detik. Crate yang sama dipakai di tiga tempat:
+All the rules live in one Rust crate: movement, collisions, ragdolls, traps, bots and scoring, calculated 60 times a second. The same crate is used in three places:
 
 ```
-arena/   aturan main (Rust)
- ├─ WebAssembly di browser      → mode solo
- ├─ server/  Rust + axum        → online di jaringan lokal
- └─ cloud/   Durable Objects    → online di Cloudflare, satu room satu objek
+arena/   game rules (Rust)
+ ├─ WebAssembly in the browser  → solo play
+ ├─ server/  Rust + axum        → online on a local network
+ └─ cloud/   Durable Objects    → online on Cloudflare, one object per room
 
-web/     tampilan (Three.js), kamera, suara, dan halaman perkenalan
-assets/  model GLB dari Blender
+web/     rendering (Three.js), camera, sound and the home page
+assets/  GLB models from Blender
 ```
 
-Browser hanya mengirim input dan menggambar hasilnya. Posisi, pukulan, dan skor online diputuskan di server.
+The browser only sends input and draws the result. Online positions, hits and scores are decided on the server.
 
-Beberapa hal yang menarik untuk dilihat:
+A few things worth a look:
 
-- [`arena/src/layout.rs`](arena/src/layout.rs) menyusun arena acak yang tetap adil. Tesnya memeriksa 9.999 seed untuk 2 sampai 4 pemain.
-- [`arena/src/doll.rs`](arena/src/doll.rs) adalah ragdoll 11 titik dengan integrasi Verlet.
-- [`web/sound.mjs`](web/sound.mjs) dan [`web/music.mjs`](web/music.mjs) membuat suara dan lagu dengan Web Audio.
-- [`web/multiplayer-aim.test.mjs`](web/multiplayer-aim.test.mjs) memainkan satu ronde penuh dengan dua klien dan mencocokkan setiap snapshot.
+- [`arena/src/layout.rs`](arena/src/layout.rs) builds random arenas that stay fair. Its test checks 9,999 seeds for 2 to 4 players.
+- [`arena/src/doll.rs`](arena/src/doll.rs) is an 11-point ragdoll using Verlet integration.
+- [`web/sound.mjs`](web/sound.mjs) and [`web/music.mjs`](web/music.mjs) create the sounds and songs with Web Audio.
+- [`web/words.mjs`](web/words.mjs) holds both languages. The rules send events rather than sentences, so two players in one room can each read their own language.
+- [`web/multiplayer-aim.test.mjs`](web/multiplayer-aim.test.mjs) plays a full match with two clients and compares every snapshot.
 
-## Menjalankan sendiri
+## Run it yourself
 
-Butuh Rust stabil, Node.js 22, dan target WebAssembly.
+You need stable Rust, Node.js 22 and the WebAssembly target.
 
 ```sh
 rustup target add wasm32-unknown-unknown
@@ -57,15 +58,15 @@ npm ci --prefix web
 ./build.sh
 ```
 
-Buka `Bumpo.html` untuk main solo. Untuk online di jaringan sendiri:
+Open `Bumpo.html` to play solo. To play online on your own network:
 
 ```sh
 cargo run --locked --manifest-path server/Cargo.toml
 ```
 
-Lalu buka `http://127.0.0.1:8136` di dua tab, buat room, dan masukkan kodenya.
+Then open `http://127.0.0.1:8136` in two tabs, create a room and enter its code.
 
-## Tes
+## Tests
 
 ```sh
 cargo test --locked --manifest-path arena/Cargo.toml
@@ -73,13 +74,13 @@ cargo test --locked --manifest-path server/Cargo.toml
 npm test --prefix web
 ```
 
-Tes multiplayer butuh server yang berjalan dengan arena tetap:
+The multiplayer test needs a running server with a fixed arena:
 
 ```sh
 BUMPO_SEED=0 cargo run --locked --manifest-path server/Cargo.toml
 node web/multiplayer-aim.test.mjs
 ```
 
-## Hak cipta
+## Copyright
 
-© 2026 [Rizky Hamdana](https://rizkyhamdana.my.id). Kode, karakter, dan aset boleh dilihat, tetapi tidak untuk dipakai ulang atau disebarkan tanpa izin. Three.js memakai lisensi MIT.
+© 2026 [Rizky Hamdana](https://rizkyhamdana.my.id). You may read the code and view the characters and assets, but not reuse or redistribute them without permission. Three.js is under the MIT licence.
