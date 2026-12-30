@@ -3,7 +3,11 @@
   <meta charset="utf-8" /><meta
     name="viewport"
     content="width=device-width,initial-scale=1"
-  /><title>Bumpo • Sky Punch Carnival</title>
+  /><meta
+    name="description"
+    content="Play Bumpo, a 3D party game about holding on to one crown for 60 seconds."
+  />
+  <title>Bumpo • Sky Punch Carnival</title>
   <style>
     * {
       box-sizing: border-box;
@@ -522,12 +526,14 @@
   ></div>
   <div id="scores"></div>
   <div id="labels"></div>
-  <div id="feed"></div>
+  <div id="feed" role="status"></div>
   <footer id="hint"></footer>
   <div id="help" class="keys" hidden></div>
   <div id="power" hidden></div>
   <div id="champion"></div>
-  <div id="modal"><section>Loading arena…</section></div>
+  <div id="modal">
+    <section role="dialog" aria-label="Bumpo">Loading arena…</section>
+  </div>
   <script>
     window.onerror = (m) => (document.querySelector("section").textContent = m);
     window.onunhandledrejection = (e) =>

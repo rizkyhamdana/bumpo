@@ -1,0 +1,59 @@
+name: Check
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 3 * * 1"
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  game:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown
+          rustup default stable
+      - run: npm ci --prefix web
+      - name: Rules
+        run: |
+          cargo fmt --check --manifest-path arena/Cargo.toml
+          cargo clippy --locked --all-targets --manifest-path arena/Cargo.toml -- -D warnings
+          cargo test --locked --manifest-path arena/Cargo.toml
+      - run: ./build.sh
+      - run: npm test --prefix web
+      - name: Server
+        run: |
+          cargo fmt --check --manifest-path server/Cargo.toml
+          cargo clippy --locked --all-targets --manifest-path server/Cargo.toml -- -D warnings
+          cargo test --locked --manifest-path server/Cargo.toml
+          cargo build --locked --manifest-path server/Cargo.toml
+      - name: Full online matches
+        run: |
+          BUMPO_SEED=0 server/target/debug/bumpo-server &
+          sleep 2
+          FULL_MATCH=1 MATCH_URL=ws://127.0.0.1:8136/ws node cloud/room.test.mjs
+          node web/multiplayer-aim.test.mjs
+  dependencies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm audit --prefix web
+      - run: npm audit --prefix cloud
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-audit
+      - run: cargo audit --file arena/Cargo.lock
+      - run: cargo audit --file server/Cargo.lock

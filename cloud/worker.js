@@ -6,8 +6,8 @@ const TICK = 1000 / 60;
 const SILENT = 35_000;
 const LOBBY = 10 * 60_000;
 
-function newCode() {
-  const bytes = crypto.getRandomValues(new Uint8Array(7));
+function letters(count) {
+  const bytes = crypto.getRandomValues(new Uint8Array(count));
   return [...bytes].map((b) => LETTERS[b % LETTERS.length]).join("");
 }
 export default {
@@ -15,7 +15,7 @@ export default {
     const url = new URL(request.url);
     if (url.pathname !== "/ws") return new Response("Bumpo", { status: 404 });
     if (request.headers.get("Upgrade") !== "websocket")
-      return new Response("Butuh WebSocket", { status: 426 });
+      return new Response("WebSocket only", { status: 426 });
     const allowed = env.ORIGINS.split(",");
     if (allowed[0] !== "*" && !allowed.includes(request.headers.get("Origin")))
       return new Response("Origin not allowed", { status: 403 });
@@ -25,7 +25,7 @@ export default {
     const wanted = url.searchParams.get("room") ?? "";
     const fresh = wanted === "create";
     // An odd code still reaches a room, which answers that it does not exist.
-    const code = fresh ? newCode() : wanted.slice(0, 16);
+    const code = fresh ? letters(7) : wanted.slice(0, 16);
     url.search = "?" + new URLSearchParams({ code, fresh: fresh ? "1" : "" });
     const room = env.ROOMS.get(env.ROOMS.idFromName(code), {
       locationHint: "apac",
@@ -55,11 +55,12 @@ export class Room {
     this.code = searchParams.get("code");
     const [client, socket] = Object.values(new WebSocketPair());
     socket.accept();
-    if (this.waiting.size >= 8) socket.close(1013, "Penuh");
+    if (this.waiting.size >= 8) socket.close(1013, "Busy");
     else this.greet(socket, !!searchParams.get("fresh"));
     return new Response(null, { status: 101, webSocket: client });
   }
-  // The first message names the character. Until then nobody takes a seat.
+  // The first message is code:character, plus the key of someone coming back.
+  // Until then nobody takes a seat.
   greet(socket, fresh) {
     const guest = { socket, last: Date.now(), window: 0, rate: 0 };
     this.waiting.add(guest);
@@ -78,7 +79,10 @@ export class Room {
   }
   seat(guest, data, fresh) {
     this.waiting.delete(guest);
-    const skin = Number(data.split(":")[1] ?? 0);
+    const [, wanted, key] = data.split(":");
+    const seat = this.players.findIndex((p) => key && p.key === key);
+    if (seat >= 0 && this.running) return this.comeBack(guest, seat);
+    const skin = Number(wanted ?? 0);
     let error;
     if (!Number.isInteger(skin) || skin < 0 || skin >= SEATS)
       error = "character";
@@ -94,21 +98,42 @@ export class Room {
     guest.skin = [0, 1, 2, 3]
       .map((step) => (skin + step) % SEATS)
       .find((s) => this.players.every((p) => p.skin !== s));
+    guest.key = letters(16);
     this.players.push(guest);
     this.status();
+  }
+  comeBack(guest, seat) {
+    const old = this.players[seat];
+    this.players[seat] = Object.assign(guest, { skin: old.skin, key: old.key });
+    // The old socket may not know yet that its connection is gone.
+    this.drop(old);
+    this.handOver(seat, false);
+  }
+  // A bot plays for whoever leaves, so the match goes on for the others.
+  handOver(seat, gone) {
+    this.players[seat].gone = gone;
+    const at = this.rules.room_gone(seat, gone);
+    // Everyone looks at the result by now. Show who may still start a rematch.
+    if (this.rules.room_over()) this.send(this.read(at));
+  }
+  read(at) {
+    const { memory, size } = this.rules;
+    return new TextDecoder().decode(new Uint8Array(memory.buffer, at, size()));
   }
   hear(guest, data) {
     const id = this.players.indexOf(guest);
     if (id < 0) return;
     if (data === "start") {
-      if (id === 0 && this.players.length > 1 && !this.playing) this.start();
+      const host = this.players.findIndex((p) => !p.gone);
+      if (id === host && this.players.length > 1 && !this.playing) this.start();
     } else if (this.running && data[0] === "{") {
       guest.input = Date.now();
       this.rules.room_input(id, this.write(data));
     }
   }
   send(message) {
-    for (const { socket } of this.players) {
+    for (const { socket, gone } of this.players) {
+      if (gone) continue;
       try {
         socket.send(message);
       } catch {
@@ -119,14 +144,20 @@ export class Room {
   status() {
     this.idleSince = Date.now();
     const skins = this.players.map((p) => p.skin);
-    this.players.forEach(({ socket }, id) => {
-      const seat = { code: this.code, id, count: skins.length, skins };
+    this.players.forEach(({ socket, key }, id) => {
+      const seat = { code: this.code, id, count: skins.length, skins, key };
       try {
         socket.send(JSON.stringify(seat));
       } catch {}
     });
   }
   start() {
+    if (this.players.some((p) => p.gone)) {
+      this.players = this.players.filter((p) => !p.gone);
+      this.running = false;
+      this.status();
+      if (this.players.length < 2) return;
+    }
     const pinned = this.env.SEED;
     const random = crypto.getRandomValues(new Uint32Array(1))[0] % 9999;
     const seed = pinned ? Number(pinned) : random + 1;
@@ -154,14 +185,7 @@ export class Room {
       if (now - (p.input ?? 0) > 350) this.rules.room_idle(id);
     });
     const at = this.rules.room_tick();
-    if (at) {
-      const bytes = new Uint8Array(
-        this.rules.memory.buffer,
-        at,
-        this.rules.size(),
-      );
-      this.send(new TextDecoder().decode(bytes));
-    }
+    if (at) this.send(this.read(at));
     if (this.rules.room_over()) this.rest();
   }
   // The result stays on screen and the host may ask for a rematch.
@@ -173,10 +197,16 @@ export class Room {
   drop(guest) {
     this.waiting.delete(guest);
     const id = this.players.indexOf(guest);
-    if (id >= 0) {
+    if (id >= 0 && this.running) {
+      if (this.players.some((p) => p !== guest && !p.gone))
+        this.handOver(id, true);
+      else {
+        this.players = [];
+        this.rest();
+        this.running = false;
+      }
+    } else if (id >= 0) {
       this.players.splice(id, 1);
-      this.rest();
-      this.running = false;
       this.status();
     }
     try {
@@ -191,10 +221,11 @@ export class Room {
   tidy() {
     const now = Date.now();
     for (const g of this.waiting) if (now - g.last > 10_000) this.drop(g);
-    for (const p of [...this.players]) if (now - p.last > SILENT) this.drop(p);
+    for (const p of [...this.players])
+      if (!p.gone && now - p.last > SILENT) this.drop(p);
     if (!this.playing && now - this.idleSince > LOBBY && this.players.length) {
       this.send('{"error":"idle"}');
-      for (const p of [...this.players]) this.drop(p);
+      for (const p of this.players.filter((p) => !p.gone)) this.drop(p);
     }
   }
 }

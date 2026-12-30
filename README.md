@@ -38,12 +38,13 @@ web/     rendering (Three.js), camera, sound and the home page
 assets/  GLB models from Blender
 ```
 
-The browser only sends input and draws the result. Online positions, hits and scores are decided on the server.
+The browser only sends input and draws the result. Online positions, hits and scores are decided on the server. If someone leaves mid-match a bot plays on for them, and a dropped connection gets its seat back.
 
 A few things worth a look:
 
 - [`arena/src/layout.rs`](arena/src/layout.rs) builds random arenas that stay fair. Its test checks 9,999 seeds for 2 to 4 players.
 - [`arena/src/doll.rs`](arena/src/doll.rs) is an 11-point ragdoll using Verlet integration.
+- [`web/smooth.mjs`](web/smooth.mjs) turns 30 uneven snapshots a second into smooth motion.
 - [`web/sound.mjs`](web/sound.mjs) and [`web/music.mjs`](web/music.mjs) create the sounds and songs with Web Audio.
 - [`web/words.mjs`](web/words.mjs) holds both languages. The rules send events rather than sentences, so two players in one room can each read their own language.
 - [`web/multiplayer-aim.test.mjs`](web/multiplayer-aim.test.mjs) plays a full match with two clients and compares every snapshot.

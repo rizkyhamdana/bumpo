@@ -45,8 +45,41 @@ const setup = server
   ? `window.matchServer = ${JSON.stringify(server)};`
   : "window.soloOnly = true;";
 const home = 'window.homePage = "./";';
+// The game page runs its own inline bundle, so scripts stay limited to this
+// site and the only outside connection is the match server.
+const policy = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  `connect-src 'self' data: blob: ${server && new URL(server).origin}`.trim(),
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'none'",
+  "frame-ancestors 'none'",
+].join("; ");
+const every = Object.entries({
+  "Content-Security-Policy": policy,
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+}).map(([key, value]) => ({ key, value }));
+const lasting = {
+  key: "Cache-Control",
+  value: "public, max-age=86400, stale-while-revalidate=604800",
+};
 rmSync("site/media", { recursive: true, force: true });
 cpSync("web/landing", "site", { recursive: true });
+writeFileSync(
+  "site/vercel.json",
+  JSON.stringify({
+    headers: [
+      { source: "/(.*)", headers: every },
+      { source: "/(media|fonts)/(.*)", headers: [lasting] },
+    ],
+  }),
+);
 writeFileSync(
   "site/id.html",
   indonesian(read("web/landing/index.html", "utf8")),

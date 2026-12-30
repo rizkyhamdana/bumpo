@@ -24,6 +24,9 @@ struct Player {
     tx: watch::Sender<String>,
     key: Input,
     last: Instant,
+    // Proves that someone coming back owns this seat.
+    secret: String,
+    gone: bool,
 }
 #[derive(Default)]
 struct Room {
@@ -41,8 +44,35 @@ impl Room {
         let skins: Vec<_> = self.players.iter().map(|p| p.skin).collect();
         for (i, p) in self.players.iter().enumerate() {
             p.tx.send_replace(
-                json!({"code":code,"id":i,"count":self.players.len(),"skins":skins}).to_string(),
+                json!({"code":code,"id":i,"count":self.players.len(),"skins":skins,"key":p.secret})
+                    .to_string(),
             );
+        }
+    }
+    fn host(&self) -> Option<usize> {
+        self.players.iter().position(|p| !p.gone)
+    }
+    // A bot plays for whoever leaves, so the match goes on for the others.
+    fn hand_over(&mut self, seat: usize, gone: bool) {
+        self.players[seat].gone = gone;
+        let Some(g) = self.game.as_mut() else { return };
+        g.hand_over(seat, gone);
+        if g.over() {
+            let snapshot = g.snapshot().to_string();
+            self.broadcast(snapshot)
+        }
+    }
+    fn start(&mut self, code: &str) {
+        if self.players.iter().any(|p| p.gone) {
+            self.players.retain(|p| !p.gone);
+            self.game = None;
+            self.status(code);
+        }
+        if self.players.len() >= 2 {
+            let cast: Vec<_> = self.players.iter().map(|p| p.skin).collect();
+            self.game = Some(Game::room(&cast, arena_seed()));
+            // The next tick announces three, after everyone read their seat.
+            self.countdown = 181;
         }
     }
     fn advance(&mut self) {
@@ -76,11 +106,24 @@ impl Room {
         }
     }
 }
+fn letters<const N: usize>() -> Result<String, &'static str> {
+    let mut bytes = [0; N];
+    getrandom::fill(&mut bytes).map_err(|_| "code")?;
+    Ok(bytes
+        .iter()
+        .map(|v| b"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[(v % 32) as usize] as char)
+        .collect())
+}
+// Requests read code:character, plus the key of someone coming back.
 fn register(
     map: &mut HashMap<String, Room>,
     request: &str,
     tx: watch::Sender<String>,
 ) -> Result<String, &'static str> {
+    let (request, secret) = match request.rmatch_indices(':').next() {
+        Some((at, _)) if request[..at].contains(':') => (&request[..at], &request[at + 1..]),
+        _ => (request, ""),
+    };
     let (request, skin) = match request.split_once(':') {
         Some((code, value)) => (
             code,
@@ -97,12 +140,7 @@ fn register(
             return Err("busy");
         }
         loop {
-            let mut bytes = [0; 7];
-            getrandom::fill(&mut bytes).map_err(|_| "code")?;
-            let s: String = bytes
-                .iter()
-                .map(|v| b"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[(v % 32) as usize] as char)
-                .collect();
+            let s = letters::<7>()?;
             if !map.contains_key(&s) {
                 map.insert(s.clone(), Room::default());
                 break s;
@@ -113,6 +151,14 @@ fn register(
     };
     let room = map.get_mut(&code).ok_or("missing")?;
     if room.game.is_some() {
+        if let Some(seat) = room.players.iter().position(|p| p.secret == secret) {
+            // An empty message tells the old connection to close.
+            let old = std::mem::replace(&mut room.players[seat].tx, tx);
+            old.send_replace(String::new());
+            room.players[seat].last = Instant::now();
+            room.hand_over(seat, false);
+            return Ok(code);
+        }
         return Err("running");
     }
     if room.players.len() >= CAST.len() {
@@ -123,11 +169,14 @@ fn register(
         .map(|step| (skin + step) % CAST.len() as u8)
         .find(|n| room.players.iter().all(|p| p.skin != *n))
         .ok_or("full")?;
+    let secret = letters::<16>()?;
     room.players.push(Player {
         skin,
         tx,
         key: Input::default(),
         last: Instant::now(),
+        secret,
+        gone: false,
     });
     room.status(&code);
     Ok(code)
@@ -167,7 +216,7 @@ async fn connection(mut socket: WebSocket, lobby: Lobby) {
     loop {
         tokio::select! {
         _=rx.changed()=>{
-        let s=rx.borrow_and_update().clone();
+        let s=rx.borrow_and_update().clone();if s.is_empty(){break}
         if !matches!(timeout(Duration::from_secs(4),socket.send(Message::Text(s.into()))).await,Ok(Ok(()))){break}
         }
         msg=timeout(Duration::from_secs(35),socket.recv())=>{
@@ -177,9 +226,8 @@ async fn connection(mut socket: WebSocket, lobby: Lobby) {
         let Message::Text(s)=msg else{continue};
         let mut map=lobby.lock().unwrap();let Some(room)=map.get_mut(&code)else{break};
         let Some(i)=room.players.iter().position(|p|p.tx.same_channel(&tx))else{break};
-        if s=="start"&&i==0&&room.players.len()>=2&&room.game.as_ref().is_none_or(|g|g.time==g.end){
-        let cast: Vec<_> = room.players.iter().map(|p| p.skin).collect();
-        room.game=Some(Game::room(&cast, arena_seed()));room.countdown=180;room.broadcast(json!({"countdown":3}).to_string());
+        if s=="start"&&room.host()==Some(i)&&room.game.as_ref().is_none_or(Game::over){
+        room.start(&code);
         }else if room.game.is_some()&&let Ok(k)=serde_json::from_str::<Input>(&s){
         let p=&mut room.players[i];p.key.merge(k);p.last=Instant::now();
         }
@@ -188,13 +236,18 @@ async fn connection(mut socket: WebSocket, lobby: Lobby) {
     }
     let mut map = lobby.lock().unwrap();
     if let Some(room) = map.get_mut(&code) {
-        room.players.retain(|p| !p.tx.same_channel(&tx));
-        if room.players.is_empty() {
-            map.remove(&code);
+        // Someone who came back already holds this seat through another socket.
+        let Some(seat) = room.players.iter().position(|p| p.tx.same_channel(&tx)) else {
+            return;
+        };
+        if room.game.is_some() {
+            room.hand_over(seat, true)
         } else {
-            room.game = None;
-            room.countdown = 0;
+            room.players.remove(seat);
             room.status(&code)
+        }
+        if room.host().is_none() {
+            map.remove(&code);
         }
     }
 }
@@ -257,6 +310,22 @@ mod tests {
         assert_eq!(skins, [0, 2, 3, 1]);
         assert_eq!(join(&mut rooms, &a), Err("full"));
         assert_eq!(rooms[&b].players.len(), 1);
+        // Only the key of a seat opens a running match again.
+        let room = rooms.get_mut(&a).unwrap();
+        room.start(&a);
+        room.hand_over(0, true);
+        assert_eq!(room.host(), Some(1));
+        let secret = room.players[0].secret.clone();
+        for wrong in [a.clone(), format!("{a}:0:"), format!("{a}:0:WRONG")] {
+            assert_eq!(join(&mut rooms, &wrong), Err("running"));
+        }
+        join(&mut rooms, &format!("{a}:0:{secret}")).unwrap();
+        assert_eq!(rooms[&a].host(), Some(0));
+        // A rematch leaves out whoever is still away.
+        let room = rooms.get_mut(&a).unwrap();
+        room.hand_over(2, true);
+        room.start(&a);
+        assert_eq!(room.players.len(), 3);
         assert!(join(&mut rooms, "invalid").is_err());
     }
 }

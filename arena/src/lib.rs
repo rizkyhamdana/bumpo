@@ -22,6 +22,14 @@ pub struct Profile {
     kind: usize,
     weights: [f32; 5],
 }
+impl Profile {
+    fn new(i: usize, seed: u32) -> Self {
+        let kind = (i + 4 + seed as usize * 2) % 5;
+        let mut weights = [0.14; 5];
+        weights[kind] = 0.95;
+        Self { kind, weights }
+    }
+}
 #[derive(Clone, Copy, Deserialize, Default)]
 #[serde(default)]
 pub struct Input {
@@ -150,10 +158,7 @@ impl Game {
             let mut p = Body::at(layout::start(i, n));
             p.immune = 75;
             if !online && i > 0 {
-                let kind = (i - 1 + seed as usize * 2) % 5;
-                let mut weights = [0.14; 5];
-                weights[kind] = 0.95;
-                p.bot = Some(Profile { kind, weights });
+                p.bot = Some(Profile::new(i, seed));
             }
             b.push(p)
         }
@@ -178,6 +183,16 @@ impl Game {
             impact: Value::Null,
             dolls: (0..n).map(|_| None).collect(),
         }
+    }
+    // A bot plays on for someone who left, until they come back.
+    pub fn hand_over(&mut self, i: usize, gone: bool) {
+        if i < self.n && self.b[i].bot.is_some() != gone {
+            self.b[i].bot = gone.then(|| Profile::new(i, self.seed));
+            self.log(if gone { "leave" } else { "back" }, i, i, 0);
+        }
+    }
+    pub fn over(&self) -> bool {
+        self.time >= self.end
     }
     fn name(&self, i: usize) -> &'static str {
         // Rows also cover the props and the crown, which have no name.
@@ -891,7 +906,8 @@ impl Game {
                     p.lifting_prop,
                     p.struggle,
                     p.power,
-                    p.boost
+                    p.boost,
+                    p.bot.is_some()
                 ])
             })
             .collect();
@@ -977,6 +993,15 @@ mod wasm {
             }
         })
     }
+    // Returns the snapshot that shows the change, for a match that has ended.
+    #[unsafe(no_mangle)]
+    pub extern "C" fn room_gone(player: usize, gone: bool) -> *const u8 {
+        SESSION.with_borrow_mut(|s| {
+            s.0.hand_over(player, gone);
+            s.1 = serde_json::to_vec(&s.0.snapshot()).unwrap();
+            s.1.as_ptr()
+        })
+    }
     // Returns a snapshot every other tick and null in between.
     #[unsafe(no_mangle)]
     pub extern "C" fn room_tick() -> *const u8 {
@@ -993,7 +1018,7 @@ mod wasm {
     }
     #[unsafe(no_mangle)]
     pub extern "C" fn room_over() -> bool {
-        SESSION.with_borrow(|s| s.0.time >= s.0.end)
+        SESSION.with_borrow(|s| s.0.over())
     }
 }
 
@@ -1322,6 +1347,26 @@ mod tests {
             ..Default::default()
         }]);
         assert!(g.b[0].y > g.map.hills()[3]);
+    }
+    #[test]
+    fn a_bot_plays_for_someone_who_left() {
+        let mut g = Game::room(&[0, 1], 0);
+        let start = g.b[1].pos;
+        g.tick(&[]);
+        assert_eq!(g.b[1].pos, start);
+        g.hand_over(1, true);
+        assert_eq!((g.event.1, g.event.2), ("leave", 1));
+        for _ in 0..60 {
+            g.tick(&[])
+        }
+        assert!(g.b[1].pos.distance(start) > 1.);
+        g.hand_over(1, false);
+        assert!(g.b[1].bot.is_none() && g.event.1 == "back");
+        // Someone who is already here, or nobody at all, changes nothing.
+        g.event.1 = "";
+        g.hand_over(1, false);
+        g.hand_over(9, true);
+        assert_eq!(g.event.1, "");
     }
     #[test]
     fn distinct_bots_and_payback() {

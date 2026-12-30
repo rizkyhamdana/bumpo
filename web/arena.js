@@ -6,6 +6,7 @@ import { buildSky } from "./sky.js";
 import { buildPowers, buildTraps, crownLight } from "./props.js";
 import { CHEER, buildCeremony, podiumRows } from "./ceremony.js";
 import { rig } from "./ragdoll.mjs";
+import { glider } from "./smooth.mjs";
 import { Match } from "./brawl.mjs";
 import { describe, languages, preferred, remember, words } from "./words.mjs";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
@@ -245,7 +246,7 @@ async function boot() {
       ? mine(p.id)
         ? t.you
         : p.label
-      : p.label + (mine(p.id) ? " · " + t.you : "");
+      : p.label + (mine(p.id) ? " · " + t.you : p.bot ? " · bot" : "");
   const news = (event) =>
     describe(t, event, (i) => (mine(i) ? t.you : game.players[i]?.label));
   const [, , hillRadius, hillHeight] = game.hill;
@@ -363,12 +364,21 @@ async function boot() {
     play();
   }
   let socket, room, heartbeat, sendTimer;
+  const glide = glider();
+  let heard = 0,
+    tries = 0,
+    quitAt = 0;
+  // The host is whoever still plays and joined first.
+  const hosting = () => game.players.find((p) => !p.bot)?.id === room?.id;
+  const inMatch = () =>
+    !!room && ["countdown", "play", "victory", "onlineResult"].includes(state);
   function leave() {
     clearInterval(heartbeat);
     clearInterval(sendTimer);
     const old = socket;
     socket = null;
     room = null;
+    tries = quitAt = 0;
     old?.close();
     game = new Match(ai);
     menu();
@@ -411,26 +421,58 @@ async function boot() {
     dialog("connecting", t.online, `<p>${t.room.connecting}</p>`, [
       [t.cancel, leave],
     ]);
+    dial(code, code + ":" + chosen);
+  }
+  // A short break in the connection must not cost anyone the match.
+  function resume(ws) {
+    if (socket !== ws) return;
+    clearInterval(heartbeat);
+    ws.onclose = ws.onmessage = null;
+    ws.close();
+    if (!inMatch() || ++tries > 10) return fail(t.room.lost);
+    setTimeout(
+      () => {
+        if (socket === ws)
+          dial(room.code, `${room.code}:${chosen}:${room.key}`);
+      },
+      Math.min(2000, 250 * tries),
+    );
+  }
+  function dial(code, first) {
     // The public page plays on a separate match server.
     const home = location.origin.replace(/^http/, "ws") + "/ws";
     const ws = new WebSocket((window.matchServer ?? home) + "?room=" + code);
     socket = ws;
-    ws.onopen = () => {
-      ws.send(code + ":" + chosen);
-      heartbeat = setInterval(() => {
-        if (ws.readyState === 1) ws.send("ping");
-      }, 10000);
-    };
-    ws.onclose = () => {
-      if (socket === ws) fail(t.room.lost);
-    };
+    heard = performance.now();
+    clearInterval(heartbeat);
+    let sent = heard;
+    heartbeat = setInterval(() => {
+      const now = performance.now();
+      if (ws.readyState === 1 && now - sent > 9000) {
+        ws.send("ping");
+        sent = now;
+      }
+      // A dead network does not always close the socket.
+      const quiet = now - heard;
+      if (
+        quiet > (state === "play" ? 3000 : 8000) &&
+        (state === "play" || ws.readyState !== 1)
+      )
+        resume(ws);
+    }, 1000);
+    ws.onopen = () => ws.send(first);
+    ws.onclose = () => resume(ws);
     ws.onmessage = ({ data }) => {
       if (socket !== ws) return;
       const msg = JSON.parse(data);
-      if (msg.error) return fail(t.errors[msg.error] ?? t.errors.other);
+      heard = performance.now();
+      if (msg.error)
+        return fail(
+          tries ? t.room.lost : (t.errors[msg.error] ?? t.errors.other),
+        );
       if (msg.code) {
         clearInterval(sendTimer);
-        const interrupted = !!room && ["play", "countdown"].includes(state);
+        const interrupted = !!room && msg.count < room.count;
         room = msg;
         const buttons = [];
         if (!room.id && room.count >= 2)
@@ -480,16 +522,26 @@ async function boot() {
         return;
       }
       if (!msg.rows || !room) return;
+      tries = 0;
+      // After the end a snapshot only tells who left or came back.
+      if (["victory", "onlineResult"].includes(state) && game.done) {
+        game.accept(msg);
+        if (state === "onlineResult") cheer.scores();
+        return;
+      }
       if (state !== "play") {
         game = new Match(null);
         game.me = room.id;
         play();
+        quitAt = 0;
+        clearInterval(sendTimer);
         sendTimer = setInterval(() => {
-          if (ws.readyState === 1 && ws.bufferedAmount < 2048)
-            ws.send(JSON.stringify(input()));
+          if (socket?.readyState === 1 && socket.bufferedAmount < 2048)
+            socket.send(JSON.stringify(input()));
         }, 1000 / 30);
       }
       game.accept(msg);
+      glide.push(game.time, game.history[0]);
       hear();
       if (game.done) {
         clearInterval(sendTimer);
@@ -501,7 +553,8 @@ async function boot() {
               : sorted[0].id === room.id
                 ? t.won
                 : t.wins(sorted[0].label);
-          const buttons = room.id ? [] : [[t.rematch, () => ws.send("start")]];
+          const host = hosting();
+          const buttons = host ? [[t.rematch, () => socket.send("start")]] : [];
           buttons.push([t.leave, leave]);
           dialog(
             "onlineResult",
@@ -515,7 +568,7 @@ async function boot() {
                   seconds(p) +
                   "</b></div>",
               )
-              .join("") + (room.id ? `<p>${t.room.waitRematch}</p>` : ""),
+              .join("") + (host ? "" : `<p>${t.room.waitRematch}</p>`),
             buttons,
           );
         });
@@ -695,7 +748,10 @@ async function boot() {
       return;
     }
     if (k === "Escape" && socket) {
-      leave();
+      // One slip of the finger should not end an online match.
+      const sure = state !== "play" || performance.now() - quitAt < 3000;
+      quitAt = performance.now();
+      if (sure) leave();
       return;
     }
     if (k === "Escape") {
@@ -798,6 +854,7 @@ async function boot() {
     box(0, 0, 0, 0.085, 0.085, 0.45, i % 2 ? 0xffeb45 : 0xffffff, 0.03, sparks),
   );
   const home = overview.position.clone();
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
   function draw(delta) {
     if (!game.players) return;
     const podium = honours.includes(state) && cheer;
@@ -806,11 +863,15 @@ async function boot() {
     const tags = [];
     const replaying = state === "replay";
     const frame = replaying ? game.history[Math.floor(historyIndex)] : null;
-    const time = frame ? Math.floor(historyIndex) + 1 : game.time;
+    const smooth = socket && state === "play" ? glide.at(delta) : null;
+    const time = frame
+      ? Math.floor(historyIndex) + 1
+      : (smooth?.time ?? game.time);
+    const scenery = frame ?? smooth ?? game;
     const cheering = podium ? glowTime - cheer.from : 0;
     if (state === "victory" && cheering > CHEER) showScores();
     const stage = podium ? podiumRows(cheer.ranks, cheer.tied, cheering) : null;
-    const at = (i) => (frame ?? stage)?.[i];
+    const at = (i) => (frame ?? stage ?? smooth)?.[i];
     const n = game.players.length;
     // Who wears the crown on stage. Nobody after a tie.
     const star = podium
@@ -824,7 +885,8 @@ async function boot() {
       obj.position.set(x, y, z);
     };
     const me = game.me ?? 0,
-      self = game.players[me];
+      self = { ...game.players[me] };
+    if (smooth) [self.x, self.y, self.z] = smooth[me];
     const mode =
       (state === "play" || state === "pause") && !self.out ? view : 2;
     $("#aim").hidden = mode !== 1;
@@ -878,25 +940,25 @@ async function boot() {
       o.visible = !podium;
     cam.updateMatrixWorld();
     const offstage = { x: 0, z: -60 };
-    drawSky(frame || game, podium ? offstage : game.button, time, delta);
-    drawTraps(frame || game, time, !!podium);
+    drawSky(scenery, podium ? offstage : game.button, time, delta);
+    drawTraps(scenery, time, !!podium);
     const [hillX, hillZ] = game.hill;
     for (const { hill, side } of hills)
       hill.position.set(side * hillX, 0, hillZ);
     glowTime += delta;
     deck.scale.z = 1.5;
-    deck.scale.x = (frame || game).radius / 6;
+    deck.scale.x = scenery.radius / 6;
     for (const [o, p] of [
       [fan, game.fan],
       [pad, game.pad],
       [arm, game.pivot],
     ])
       o.position.set(p.x, 0, p.z);
-    arm.rotation.y = -(frame || game).angle;
+    arm.rotation.y = -scenery.angle;
     rotor.rotation.y = time * 0.21;
     rotor.visible = true;
-    rotor.scale.setScalar((frame || game).wind ? 1 : 0.68);
-    if (!(frame || game).wind) rotor.rotation.y = 0;
+    rotor.scale.setScalar(scenery.wind ? 1 : 0.68);
+    if (!scenery.wind) rotor.rotation.y = 0;
     items.forEach((o, i) => {
       pos(o, game.items[i], n + i);
       if (podium) o.visible = false;
@@ -996,7 +1058,7 @@ async function boot() {
     });
     if (podium && star === undefined) crown.visible = false;
     drawPowers(
-      frame || game,
+      scenery,
       actors.map((actor, i) =>
         actor.root.visible && !(mode === 1 && i === me)
           ? (at(i) ?? game.history.at(-1)?.[i])
@@ -1043,6 +1105,9 @@ async function boot() {
     const event = game.events.at(-1);
     let feed = "";
     if (frame) feed = t.news.back;
+    else if (socket && performance.now() - quitAt < 3000 && quitAt)
+      feed = t.news.quit;
+    else if (tries && state === "play") feed = t.news.lost;
     else if (self.out) feed = t.news.out(Math.ceil(self.out / 60));
     else if (game.history.at(-1)?.[me]?.[10] >= 0) {
       const done = game.history.at(-1)[me][23];
@@ -1058,7 +1123,8 @@ async function boot() {
     else if (time < 180) feed = t.news.start;
     else if (time < 420) feed = t.news.gift;
     else if (time > 600 && time < 840 && !game.punch) feed = t.news.button;
-    $("#feed").textContent = feed;
+    // Writing the same words again would make a screen reader repeat them.
+    if ($("#feed").textContent !== feed) $("#feed").textContent = feed;
     $("#feed").hidden = !feed;
     $("#hint").classList.toggle("faded", !!frame || time > 600);
     $("#help").hidden = !help || state !== "play";
@@ -1085,7 +1151,9 @@ async function boot() {
         r.rotation.z = angle;
         r.scale.setScalar(1 - t);
       });
-      cam.position.x += Math.cos(age * 2) * 0.008 * impact.power * (1 - t) ** 2;
+      if (!calm.matches)
+        cam.position.x +=
+          Math.cos(age * 2) * 0.008 * impact.power * (1 - t) ** 2;
     }
     if (mode === 1 && owner === me) crown.visible = false;
     renderer.render(scene, cam);

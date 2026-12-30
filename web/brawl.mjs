@@ -59,7 +59,7 @@ export class Match {
         revenge: r[19],
         anger: [r[20]],
         label: r[21],
-        bot: !!this.api && id > 0,
+        bot: !!r[26],
       };
     });
     this.players = bodies.slice(0, -2);
