@@ -2,8 +2,8 @@
 const table = {
   "Bumpo, a crown-grabbing party game in your browser":
     "Bumpo, game rebutan mahkota di browser",
-  "Four friends fight over one crown for 60 seconds. Play the demo right in your browser. The full game with five party games is coming to Mac and Windows.":
-    "Empat teman berebut satu mahkota selama 60 detik. Main demonya langsung di browser. Versi lengkap dengan lima permainan segera hadir di Mac dan Windows.",
+  "Four friends fight over one crown for 60 seconds. Play the demo right in your browser. Download the full game with five party games for Mac and Windows.":
+    "Empat teman berebut satu mahkota selama 60 detik. Main demonya langsung di browser, atau unduh versi lengkap dengan lima permainan untuk Mac dan Windows.",
   "Four friends fight over one crown for 60 seconds.":
     "Empat teman berebut satu mahkota selama 60 detik.",
   "Skip to content": "Langsung ke isi",
@@ -18,8 +18,8 @@ const table = {
     "Tampar, angkat, lempar, lalu pegang mahkotanya paling lama dalam 60 detik.",
   "Play the demo": "Coba demo",
   "Full game": "Versi lengkap",
-  "Full game for Mac and Windows coming soon":
-    "Versi lengkap untuk Mac dan Windows segera hadir",
+  "Download the full game for Mac and Windows":
+    "Unduh versi lengkap untuk Mac dan Windows",
   "The full game brings four more ways to fall out":
     "Versi lengkapnya punya empat alasan lagi untuk musuhan",
   "What you play in the browser is a demo with one game, Crown Grab. The full version is an app you download, with five games and a party mode that plays them all in random order and adds up the points.":
@@ -46,7 +46,17 @@ const table = {
   "Team Football": "Bola Tim",
   "Two against two. Yes, slapping the ball is allowed.":
     "Dua lawan dua. Iya, bolanya boleh ditampar.",
-  "Coming soon": "Segera hadir",
+  "For Macs with an Apple chip, M1 or newer.":
+    "Untuk Mac dengan chip Apple, M1 atau lebih baru.",
+  "Download for Mac": "Unduh untuk Mac",
+  "The first time, macOS stops the app. Open System Settings, Privacy &amp; Security, and choose Open Anyway.":
+    "Saat pertama kali dibuka, macOS akan menahannya. Buka System Settings, Privacy &amp; Security, lalu pilih Open Anyway.",
+  "For 64-bit Windows.": "Untuk Windows 64-bit.",
+  "Download for Windows": "Unduh untuk Windows",
+  "Unzip everything, then open Bumpo.exe. If Windows warns you, choose More info, then Run anyway.":
+    "Ekstrak semuanya, lalu buka Bumpo.exe. Kalau Windows memberi peringatan, pilih More info, lalu Run anyway.",
+  "This is an early version and it is free. You see those warnings because the app is not signed with a paid certificate yet.":
+    "Ini versi awal dan gratis. Peringatan itu muncul karena aplikasinya belum ditandatangani dengan sertifikat berbayar.",
   "This game needs a keyboard. Send the link to your laptop or PC.":
     "Gamenya butuh keyboard. Kirim link ini ke laptop atau PC-mu.",
   "Send link": "Kirim link",

@@ -414,32 +414,39 @@ a {
   color: var(--gold);
   font-size: clamp(27px, 2.7vw, 42px);
 }
-/* Not links yet, so they must not look like buttons. */
 .stores {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0 clamp(20px, 3vw, 44px);
+  gap: 40px clamp(20px, 3vw, 44px);
   margin: clamp(40px, 5vw, 76px) 0 0;
 }
-.stores div {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px 20px;
-  padding: 18px 0;
-  border-block: 3px solid #6f64b4;
+.stores > div:not(.phone) {
+  padding-top: 20px;
+  border-top: 3px solid #6f64b4;
 }
-.stores dt {
-  font:
-    400 clamp(30px, 3.4vw, 52px) / 1.1 "Lilita One",
-    Nunito,
-    sans-serif;
+.stores h3 {
+  margin-bottom: 0.2em;
+  font-size: clamp(30px, 3.4vw, 52px);
 }
-.stores dd {
-  margin: 0;
-  color: var(--gold);
-  font-weight: 800;
+.stores .play {
+  margin: 20px 0 26px;
+}
+/* Night on night would hide the edge of the button. */
+.full .play {
+  border-color: var(--gold);
+  box-shadow: 0 7px 0 #a8791b;
+}
+.full .play:hover {
+  box-shadow: 0 4px 0 #a8791b;
+}
+.full .play:active {
+  box-shadow: 0 0 0 #a8791b;
+}
+.stores .phone {
+  grid-column: 1 / -1;
+}
+.early {
+  margin-top: 34px;
 }
 
 .made {

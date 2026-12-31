@@ -4,7 +4,7 @@ A 3D crown-grabbing party game that runs in the browser. Four characters slap, l
 
 **[Play the demo](https://bumpo.rizkyhamdana.my.id)** · needs a keyboard, nothing to install · English and Indonesian
 
-This repository holds the browser demo. A full desktop version with five games is coming to Mac and Windows.
+This repository holds the browser demo. The full game with five party games is a free download for Mac and Windows on the [releases page](https://github.com/rizkyhamdana/bumpo/releases/latest).
 
 ![A Bumpo match in progress](web/landing/media/gameplay.jpg)
 
