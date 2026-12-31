@@ -1,9 +1,11 @@
 // Bundles the game into one offline page, then assembles the public site.
 import { build } from "esbuild";
 import { indonesian } from "./indonesian.mjs";
+import { createHash } from "node:crypto";
 import {
   cpSync,
   existsSync,
+  readdirSync,
   readFileSync as read,
   rmSync,
   writeFileSync,
@@ -69,6 +71,10 @@ const lasting = {
   key: "Cache-Control",
   value: "public, max-age=86400, stale-while-revalidate=604800",
 };
+const forever = {
+  key: "Cache-Control",
+  value: "public, max-age=31536000, immutable",
+};
 rmSync("site/media", { recursive: true, force: true });
 cpSync("web/landing", "site", { recursive: true });
 writeFileSync(
@@ -77,6 +83,7 @@ writeFileSync(
     headers: [
       { source: "/(.*)", headers: every },
       { source: "/(media|fonts)/(.*)", headers: [lasting] },
+      { source: "/game-(.*).js", headers: [forever] },
     ],
   }),
 );
@@ -84,11 +91,28 @@ writeFileSync(
   "site/id.html",
   indonesian(read("web/landing/index.html", "utf8")),
 );
+// Messaging apps read the page of a shared link and give up on a big one. So
+// the site keeps the game itself in a file of its own, named after its content.
+for (const old of readdirSync("site").filter((f) => /^game-\w+\.js$/.test(f)))
+  rmSync("site/" + old);
+const bundle = `/*\n${license}*/\n${script}`;
+const name = `game-${createHash("sha256").update(bundle).digest("hex").slice(0, 12)}.js`;
+writeFileSync("site/" + name, bundle);
+// The preview of the home page, which describes the game best.
+const preview = read("web/landing/index.html", "utf8")
+  .match(/<meta\s+(?:property="og:|name="twitter:)[^>]+>/g)
+  .join("\n  ");
 writeFileSync(
   "site/game.html",
-  page.replace(
-    "  <header>",
-    () =>
-      `  <link rel="icon" type="image/png" href="media/icon.png" />\n  <script>${setup} ${home}</script>\n  <header>`,
-  ),
+  read("web/arena.html", "utf8")
+    .replace("  <title>", () => `  ${preview}\n  <title>`)
+    .replace(
+      /<script>\s*\/\*BUNDLE\*\/\s*<\/script>/,
+      `<script src="${name}"></script>`,
+    )
+    .replace(
+      "  <header>",
+      () =>
+        `  <link rel="icon" type="image/png" href="media/icon.png" />\n  <script>${setup} ${home}</script>\n  <header>`,
+    ),
 );

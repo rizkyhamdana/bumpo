@@ -4,8 +4,12 @@ const table = {
     "Bumpo, game rebutan mahkota di browser",
   "Four friends fight over one crown for 60 seconds. Play the demo right in your browser. Download the full game with five party games for Mac and Windows.":
     "Empat teman berebut satu mahkota selama 60 detik. Main demonya langsung di browser, atau unduh versi lengkap dengan lima permainan untuk Mac dan Windows.",
-  "Four friends fight over one crown for 60 seconds.":
-    "Empat teman berebut satu mahkota selama 60 detik.",
+  "Bumpo: one crown, four friends, zero mercy":
+    "Bumpo: satu mahkota, empat teman, nol belas kasihan",
+  "A free 3D party game. Fight over the crown in your browser, or download five games for Mac and Windows.":
+    "Party game 3D gratis. Rebut mahkotanya di browser, atau unduh lima permainan untuk Mac dan Windows.",
+  "Mimi runs off with the crown while Boba lifts Bumpo and Piko gets ready to slap":
+    "Mimi kabur membawa mahkota, Boba mengangkat Bumpo, dan Piko bersiap menampar",
   "Skip to content": "Langsung ke isi",
   Page: "Halaman",
   Characters: "Karakter",
@@ -143,7 +147,7 @@ const same = new Set(
   ),
 );
 const text =
-  /(>)([^<>]+)(?=<)|((?:alt|aria-label|name="description"\s+content|property="og:description"\s+content)=")([^"]+)/g;
+  /(>)([^<>]+)(?=<)|((?:alt|aria-label|name="description"\s+content|property="og:(?:title|description|image:alt)"\s+content)=")([^"]+)/g;
 export function indonesian(page) {
   const unused = new Set(Object.keys(table));
   const result = page
@@ -166,7 +170,8 @@ export function indonesian(page) {
     .replace(
       /(rel="canonical" href="|property="og:url" content=")([^"]+)/g,
       "$1$2id.html",
-    );
+    )
+    .replace("share-en.jpg", "share-id.jpg");
   if (unused.size) throw new Error("Unused: " + [...unused].join(" | "));
   return result;
 }
