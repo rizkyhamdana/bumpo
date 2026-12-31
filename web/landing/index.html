@@ -433,10 +433,10 @@
           <div class="story">
             <h2>Behind the scenes</h2>
             <p>
-              The rules are written once in Rust and used in two places: the
-              browser for solo play and the server for online play. In a test of
-              one full match over the internet, all 1,800 updates sent to both
-              players were identical.
+              The rules are written once in Rust and used in three places: the browser demo, the online server and the desktop app. In a test of one full match over the internet, all 1,800 updates sent to both players were identical.
+            </p>
+            <p>
+              The desktop app is built with Bevy, a game engine written in Rust. It shares the rules and the Blender models with the browser demo, but draws everything itself, with no browser inside.
             </p>
             <p>
               The characters used to be too heavy for an ordinary laptop. I cut
@@ -444,7 +444,7 @@
               difference.
             </p>
             <a class="code" href="https://github.com/rizkyhamdana/bumpo"
-              >See the code on GitHub</a
+              >See the demo’s code on GitHub</a
             >
           </div>
           <dl>
@@ -460,15 +460,19 @@
             </div>
             <div>
               <dt>Three.js</dt>
-              <dd>3D graphics, three cameras and animation</dd>
+              <dd>Draws the browser demo, with three cameras</dd>
+            </div>
+            <div>
+              <dt>Bevy</dt>
+              <dd>Draws the desktop app, its menus and all five games</dd>
             </div>
             <div>
               <dt>Blender</dt>
-              <dd>Characters, crown, traps and podium</dd>
+              <dd>Characters, crown, traps, bomb, goals and podium</dd>
             </div>
             <div>
               <dt>Web Audio</dt>
-              <dd>Music and sound effects, all made in code</dd>
+              <dd>Music and sound effects, made in code instead of recorded</dd>
             </div>
           </dl>
         </div>

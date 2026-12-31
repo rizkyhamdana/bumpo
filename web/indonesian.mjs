@@ -101,21 +101,25 @@ const table = {
     "Tiga detik lari kencang. Beloknya urusan nanti.",
   "You can only carry one, and everyone can see what it is.":
     "Cuma bisa bawa satu, dan semua orang melihat apa yang kamu bawa.",
-  "The rules are written once in Rust and used in two places: the browser for solo play and the server for online play. In a test of one full match over the internet, all 1,800 updates sent to both players were identical.":
-    "Aturan mainnya ditulis sekali dalam Rust, lalu dipakai di dua tempat: browser untuk main solo dan server untuk main online. Dalam tes satu ronde penuh lewat internet, 1.800 kiriman data ke dua pemain sama persis.",
+  "The rules are written once in Rust and used in three places: the browser demo, the online server and the desktop app. In a test of one full match over the internet, all 1,800 updates sent to both players were identical.":
+    "Aturan mainnya ditulis sekali dalam Rust, lalu dipakai di tiga tempat: demo di browser, server online, dan aplikasi desktop. Dalam tes satu ronde penuh lewat internet, 1.800 kiriman data ke dua pemain sama persis.",
+  "The desktop app is built with Bevy, a game engine written in Rust. It shares the rules and the Blender models with the browser demo, but draws everything itself, with no browser inside.":
+    "Aplikasi desktopnya dibuat dengan Bevy, mesin game yang ditulis dalam Rust. Aturan dan model Blender-nya sama dengan demo di browser, tapi semua gambarnya dibuat sendiri, tanpa browser di dalamnya.",
   "The characters used to be too heavy for an ordinary laptop. I cut them from 121 thousand triangles to 40 thousand with no visible difference.":
     "Karakternya sempat terlalu berat untuk laptop biasa. Jumlah segitiganya dipangkas dari 121 ribu menjadi 40 ribu, tanpa beda yang kelihatan.",
-  "See the code on GitHub": "Lihat kodenya di GitHub",
+  "See the demo’s code on GitHub": "Lihat kode demonya di GitHub",
   "Movement, collisions, traps, bots and scoring":
     "Gerak, tabrakan, jebakan, bot, dan skor",
   "Runs the same Rust in the browser and on the online server":
     "Menjalankan Rust yang sama di browser dan di server online",
-  "3D graphics, three cameras and animation":
-    "Gambar 3D, tiga kamera, dan animasi",
-  "Characters, crown, traps and podium":
-    "Karakter, mahkota, jebakan, dan podium",
-  "Music and sound effects, all made in code":
-    "Musik dan efek suara, semuanya dari kode",
+  "Draws the browser demo, with three cameras":
+    "Menggambar demo di browser, dengan tiga kamera",
+  "Draws the desktop app, its menus and all five games":
+    "Menggambar aplikasi desktop, menunya, dan kelima permainannya",
+  "Characters, crown, traps, bomb, goals and podium":
+    "Karakter, mahkota, jebakan, bom, gawang, dan podium",
+  "Music and sound effects, made in code instead of recorded":
+    "Musik dan efek suara, dibuat dari kode, bukan rekaman",
   "Your turn on the podium": "Giliranmu naik podium",
   "Mimi jumps on the winner’s podium wearing the crown, with Piko and Bumpo beside her and Boba crying in last place.":
     "Mimi melompat di podium juara satu sambil memakai mahkota, Piko dan Bumpo di sampingnya, Boba menangis di posisi terakhir.",
@@ -124,7 +128,7 @@ const table = {
   "Code on GitHub": "Kode di GitHub",
 };
 const same = new Set(
-  "Bumpo|Mimi|Boba|Piko|GitHub|Arena|Rust|WebAssembly|Three.js|Blender|Web Audio|Rizky Hamdana|, 2026|Mac|Windows".split(
+  "Bumpo|Mimi|Boba|Piko|GitHub|Arena|Rust|WebAssembly|Three.js|Blender|Web Audio|Rizky Hamdana|, 2026|Mac|Windows|Bevy".split(
     "|",
   ),
 );
