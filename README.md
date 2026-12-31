@@ -2,7 +2,9 @@
 
 A 3D crown-grabbing party game that runs in the browser. Four characters slap, lift and throw each other for 60 seconds. Whoever holds the crown longest wins, and the last 10 seconds count twice.
 
-**[Play the game](https://bumpo.rizkyhamdana.my.id)** · needs a keyboard, nothing to install · English and Indonesian
+**[Play the demo](https://bumpo.rizkyhamdana.my.id)** · needs a keyboard, nothing to install · English and Indonesian
+
+This repository holds the browser demo. A full desktop version with five games is coming to Mac and Windows.
 
 ![A Bumpo match in progress](web/landing/media/gameplay.jpg)
 

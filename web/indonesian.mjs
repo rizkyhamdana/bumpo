@@ -2,8 +2,8 @@
 const table = {
   "Bumpo, a crown-grabbing party game in your browser":
     "Bumpo, game rebutan mahkota di browser",
-  "Four friends fight over one crown for 60 seconds. A 3D game by Rizky Hamdana, made with Rust, Three.js and Blender. Play it right in your browser.":
-    "Empat teman berebut satu mahkota selama 60 detik. Game 3D buatan Rizky Hamdana dengan Rust, Three.js, dan Blender. Langsung main di browser.",
+  "Four friends fight over one crown for 60 seconds. Play the demo right in your browser. The full game with five party games is coming to Mac and Windows.":
+    "Empat teman berebut satu mahkota selama 60 detik. Main demonya langsung di browser. Versi lengkap dengan lima permainan segera hadir di Mac dan Windows.",
   "Four friends fight over one crown for 60 seconds.":
     "Empat teman berebut satu mahkota selama 60 detik.",
   "Skip to content": "Langsung ke isi",
@@ -16,7 +16,37 @@ const table = {
   "zero mercy": "nol belas kasihan",
   "Slap, lift and throw your way to the crown, then hold it longer than anyone else in 60 seconds.":
     "Tampar, angkat, lempar, lalu pegang mahkotanya paling lama dalam 60 detik.",
-  "Play the game": "Coba game",
+  "Play the demo": "Coba demo",
+  "Full game": "Versi lengkap",
+  "Full game for Mac and Windows coming soon":
+    "Versi lengkap untuk Mac dan Windows segera hadir",
+  "The full game brings four more ways to fall out":
+    "Versi lengkapnya punya empat alasan lagi untuk musuhan",
+  "What you play in the browser is a demo with one game, Crown Grab. The full version is an app you download, with five games and a party mode that plays them all in random order and adds up the points.":
+    "Yang kamu mainkan di browser adalah demo dengan satu permainan, Rebut Mahkota. Versi lengkapnya berupa aplikasi yang diunduh, isinya lima permainan dan mode pesta yang memainkan semuanya secara acak lalu menjumlahkan poinnya.",
+  "You play it against bots, in English or Indonesian. Online play with friends stays in the browser demo for now.":
+    "Lawannya bot, bahasanya bisa Indonesia atau Inggris. Main online bareng teman untuk sekarang tetap di demo browser.",
+  "Piko flies over the edge of the round sumo ring":
+    "Piko terpental melewati tepi panggung sumo",
+  "Sumo Ring": "Sumo",
+  "Knock the others off a ring that keeps shrinking. Three falls and you are out.":
+    "Jatuhkan lawan dari panggung yang makin mengecil. Jatuh tiga kali, kamu gugur.",
+  "Boba chases Bumpo with a grumpy bomb overhead":
+    "Boba mengejar Bumpo sambil membawa bom cemberut di kepala",
+  "Hot Bomb": "Bom Oper",
+  "Got the bomb? Touch someone to pass it on before it blows.":
+    "Kebagian bom? Sentuh orang lain sebelum meledak.",
+  "Four players run across coloured tiles that drop behind them":
+    "Empat pemain berlari di atas ubin warna-warni yang jatuh di belakang mereka",
+  "Falling Floor": "Lantai Runtuh",
+  "Every tile drops after you step on it. Do not stand still.":
+    "Tiap ubin jatuh setelah diinjak. Jangan diam di tempat.",
+  "Two teams fight for a colourful football in front of a goal":
+    "Dua tim berebut bola warna-warni di depan gawang",
+  "Team Football": "Bola Tim",
+  "Two against two. Yes, slapping the ball is allowed.":
+    "Dua lawan dua. Iya, bolanya boleh ditampar.",
+  "Coming soon": "Segera hadir",
   "This game needs a keyboard. Send the link to your laptop or PC.":
     "Gamenya butuh keyboard. Kirim link ini ke laptop atau PC-mu.",
   "Send link": "Kirim link",
@@ -94,7 +124,7 @@ const table = {
   "Code on GitHub": "Kode di GitHub",
 };
 const same = new Set(
-  "Bumpo|Mimi|Boba|Piko|GitHub|Arena|Rust|WebAssembly|Three.js|Blender|Web Audio|Rizky Hamdana|, 2026".split(
+  "Bumpo|Mimi|Boba|Piko|GitHub|Arena|Rust|WebAssembly|Three.js|Blender|Web Audio|Rizky Hamdana|, 2026|Mac|Windows".split(
     "|",
   ),
 );

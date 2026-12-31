@@ -71,7 +71,7 @@ a {
   outline: 4px solid var(--night);
   outline-offset: 3px;
 }
-:is(.show, footer) :focus-visible {
+:is(.show, .full, footer) :focus-visible {
   outline-color: #fff;
 }
 .skip {
@@ -369,6 +369,79 @@ a {
   margin-top: 1.4em;
 }
 
+.go {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 18px 28px;
+}
+.more {
+  text-align: center;
+  text-wrap: balance;
+  font-weight: 800;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 5px;
+}
+
+.full {
+  padding: clamp(60px, 8vw, 120px) var(--side);
+  color: #fff;
+  background: var(--night);
+}
+.offer {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 24px clamp(32px, 6vw, 100px);
+}
+.offer p + p {
+  margin-top: 0.9em;
+}
+.games {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(32px, 4vw, 56px) clamp(20px, 3vw, 44px);
+  margin: clamp(36px, 4.5vw, 68px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.games img {
+  width: 100%;
+  border-radius: 22px;
+}
+.games h3 {
+  margin: 0.6em 0 0.2em;
+  color: var(--gold);
+  font-size: clamp(27px, 2.7vw, 42px);
+}
+/* Not links yet, so they must not look like buttons. */
+.stores {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 clamp(20px, 3vw, 44px);
+  margin: clamp(40px, 5vw, 76px) 0 0;
+}
+.stores div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 20px;
+  padding: 18px 0;
+  border-block: 3px solid #6f64b4;
+}
+.stores dt {
+  font:
+    400 clamp(30px, 3.4vw, 52px) / 1.1 "Lilita One",
+    Nunito,
+    sans-serif;
+}
+.stores dd {
+  margin: 0;
+  color: var(--gold);
+  font-weight: 800;
+}
+
 .made {
   padding: clamp(60px, 8vw, 120px) var(--side);
   background: var(--cream);
@@ -520,6 +593,7 @@ footer nav a:hover {
     transform: none;
   }
   .rules,
+  .offer,
   .shuffle,
   .made .inner,
   .last .inner {
